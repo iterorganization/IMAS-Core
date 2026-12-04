@@ -287,6 +287,17 @@ jobs:
           python-version: "3.12"
           cache: 'pip'
 
+      - name: Compute target label
+        id: target
+        # The manylinux2014 and manylinux_2_28 legs both build cp312 for
+        # manylinux_x86_64, so the platform id alone is not unique. Use the
+        # last component of the manylinux image name (manylinux2014_x86_64,
+        # manylinux_2_28_x86_64, ...); macOS entries have no image and fall
+        # back to the platform id.
+        run: |
+          image="${{ matrix.manylinux_image || matrix.platform_id }}"
+          echo "suffix=${image##*/}" >> "$GITHUB_OUTPUT"
+
       - name: Restore cibuildwheel cache
         id: cache
         uses: actions/cache@v6
@@ -295,7 +306,7 @@ jobs:
             ~/Library/Caches/cibuildwheel
             ~/.cache/cibuildwheel
           # cf. CIBW_CACHE_PATH
-          key: "cibuildwheel-${{ runner.os }}-${{ runner.arch }}-cp${{ matrix.python }}-${{ matrix.platform_id }}"
+          key: "cibuildwheel-${{ runner.os }}-${{ runner.arch }}-cp${{ matrix.python }}-${{ steps.target.outputs.suffix }}"
 
       - uses: pypa/cibuildwheel@v4.3.5
         if: startsWith(matrix.os, 'ubuntu-')
@@ -439,7 +450,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: cibw-wheels-cp${{ matrix.python }}-${{ matrix.platform_id }}
+          name: cibw-wheels-cp${{ matrix.python }}-${{ steps.target.outputs.suffix }}
           path: wheelhouse/*.whl
           retention-days: 1
 
