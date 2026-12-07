@@ -90,7 +90,7 @@ add_dependencies(contract_tests al)
 target_compile_features(contract_tests PRIVATE cxx_std_17)
 
 ########################################################################################################################
-# HDF5 drift-fixture producer (issue #36).
+# HDF5 drift-fixture producer.
 #
 # The stored-backend-version drift check is asserted through the public C ABI
 # (test_hdf5_version_drift.cpp), but preparing a MISMATCHED pulse requires
@@ -122,8 +122,8 @@ endif()
 if(AL_BACKEND_MDSPLUS)
   target_compile_definitions(contract_tests PRIVATE AL_CONTRACT_HAVE_MDSPLUS)
 
-  # MDSplus drift-fixture producer (issue #35). test_mdsplus_version_drift.cpp
-  # (issue #16) forces the version-mismatch case by overwriting the pulse's
+  # MDSplus drift-fixture producer. test_mdsplus_version_drift.cpp
+  # forces the version-mismatch case by overwriting the pulse's
   # VERSION:BACK_MAJOR tree node — reachable only through the raw MDSplus C++
   # API (<mdsobjects.h>), i.e. outside the public C ABI that is the contract
   # suite's one seam. That mutation is fixture PREPARATION, so it lives in a
@@ -234,7 +234,7 @@ endif()
 # classifies every discovered test into exactly one tier (disjoint by
 # construction — see the note at the registration block below).
 
-# Issue #31: labels are assigned POST-discovery, not through
+# Labels are assigned POST-discovery, not through
 # gtest_discover_tests. Two version-dependent defects ruled the old multi-pass
 # TEST_FILTER partition out across the supported CMake range:
 #   - gtest_discover_tests' PROPERTIES forwarding does not preserve a
@@ -249,8 +249,8 @@ endif()
 # discovery include has registered every test, and it re-labels each test by
 # name with a plain set_tests_properties list — a mechanism with no
 # version-dependent forwarding in the middle. The tier definitions (which
-# suites are unit / integration / mdsplus / uda, per issues #13-#17 and
-# #23-#26) are documented and maintained in assign_contract_labels.cmake.in.
+# suites are unit / integration / mdsplus / uda) are documented and maintained
+# in assign_contract_labels.cmake.in.
 # No LABELS here: ctest MERGES labels across set_tests_properties calls
 # (append semantics), so a discovery-time "contract" could not be removed by
 # the labeler and would leak onto the mdsplus/uda tiers, changing what

@@ -1,5 +1,4 @@
-// MDSplus version-drift check (issue #16, reworked by issue #35;
-// TRACEABILITY.md Part 4).
+// MDSplus version-drift check (TRACEABILITY.md Part 4).
 //
 // al_lowlevel.cpp's al_begin_dataentry_action compares the backend's compiled
 // version (`getVersion(NULL)`) against the version stored in the pulse being
@@ -10,7 +9,7 @@
 //
 // Forcing the mismatch needs out-of-band tree surgery — but that mutation is
 // FIXTURE PREPARATION, not contract: it lives in the separate build-gated
-// producer mdsplus_fixture_tool.cpp (issue #35), which owns all direct
+// producer mdsplus_fixture_tool.cpp, which owns all direct
 // MDSplus C++ API access. This file includes only AL/test headers and calls
 // only `al_*` APIs, so a rewrite satisfying the C ABI is judged by exactly
 // the C ABI — no second behavioral seam through <mdsobjects.h> or the legacy

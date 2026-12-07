@@ -1,22 +1,20 @@
-// Deterministic single-version equilibrium-seed generator (issues #4, #33).
+// Deterministic single-version equilibrium-seed generator.
 //
-// TEST_STRATEGY.md decision D5: "one realistic single-version equilibrium
-// seed — a curated subset (scalar, a profiles_1d array with a timebase, a
-// constraints AOS) from a deterministic in-repo generator (generator + hash,
-// not committed blobs) — to exercise real AOS/timebase/HDF5-tensorization
-// shapes." This header IS the generator: no binary fixture is checked in, the
-// shape is produced by code, and the round-trip oracle is a *structural* hash
-// (issue #33).
+// One realistic single-version equilibrium seed: a curated subset (scalar, a
+// profiles_1d array with a timebase, a constraints AOS) from a deterministic
+// in-repo generator (generator + hash, not committed blobs), to exercise real
+// AOS/timebase/HDF5-tensorization shapes. This header IS the generator: no
+// binary fixture is checked in, the shape is produced by code, and the
+// round-trip oracle is a *structural* hash.
 //
-// DD-4.1.1-conformant shape (issue #33 — the earlier version modelled
+// DD-4.1.1-conformant shape (the earlier version modelled
 // profiles_1d/psi as a flat top-level leaf and constraints/{measured,weight}
 // as a generic top-level AOS; neither is a valid equilibrium shape, so the two
 // DD-coupled backends could only skip the seed). Every path below is a real
 // equilibrium DD-4.1.1 path, validated against the baked-from artifact
 // build-mdsplus/_deps/data-dictionary-src/IDSDef.xml (the method
-// real_dd_path_catalog.h documents; the imas-dd MCP tool CLAUDE.md names is not
-// in this session's MCP config). It stays opaque strings through the C ABI
-// (decision D1: the core attaches no DD semantics to any of these paths):
+// real_dd_path_catalog.h documents). It stays opaque strings through the C ABI
+// (the core attaches no DD semantics to any of these paths):
 //   - a static scalar          -> vacuum_toroidal_field/r0 (FLT_0D)
 //   - a top-level timebase array-> time (FLT_1D, the IDS homogeneous timebase)
 //   - a real dynamic AOS        -> time_slice (struct_array, timebasepath
@@ -27,7 +25,7 @@
 //       * constraints/ip/measured    (FLT_0D)          -- a real constraints
 //       * constraints/ip/weight      (FLT_0D)             subtree, not generic
 //
-// Structural hash (issue #33): the oracle is a hash over a canonical stream
+// Structural hash: the oracle is a hash over a canonical stream
 // that includes, per field, its path identity, datatype, rank, every extent,
 // and (for AOS elements) the array size and element index, then the values.
 // Hashing values alone let a 3x4->4x3 extent transpose with unchanged bytes,

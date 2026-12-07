@@ -341,7 +341,7 @@ if(AL_BUILD_MDSPLUS_MODELS)
   # The MDSplus contract tier opens pulses against the baked model tree, so
   # `cmake --build . --target contract_tests` must build the model too — a
   # workflow that builds only contract_tests otherwise runs against an absent
-  # model and fails with %TREE-E-FOPENR (issue #42). Wired here, after both
+  # model and fails with %TREE-E-FOPENR. Wired here, after both
   # targets exist: tests/ is added before models/mdsplus/, so the dependency
   # cannot be declared from tests/contract/CMakeLists.txt.
   if(AL_BACKEND_MDSPLUS AND TARGET contract_tests)

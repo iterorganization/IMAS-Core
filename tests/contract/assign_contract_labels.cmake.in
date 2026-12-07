@@ -1,5 +1,4 @@
-# assign_contract_labels.cmake — post-discovery CTest label assignment
-# (issue #31).
+# assign_contract_labels.cmake — post-discovery CTest label assignment.
 #
 # Processed by ctest via the directory TEST_INCLUDE_FILES property, AFTER the
 # gtest_discover_tests include has registered every test. It re-reads the
@@ -49,13 +48,13 @@ if(EXISTS "${_al_contract_tests_file}")
          _al_name MATCHES "^Plugin" OR
          _al_name MATCHES "^ReadbackPlugins\\." OR
          _al_name MATCHES "^UriOwnership\\." OR
-         # issue #47: unknown-backend refusals at the factory boundary — no
+         # unknown-backend refusals at the factory boundary — no
          # backend substrate is ever constructed, so the tier is hermetic
          _al_name MATCHES "^BackendFactory\\." OR
-         # issue #46: the shared real-DD-path catalog's own invariants — pure
+         # the shared real-DD-path catalog's own invariants — pure
          # in-RAM table checks, no backend substrate, always compiled
          _al_name MATCHES "^RealDdPathCatalog\\." OR
-         # issue #33: equilibrium-seed structural-hash sensitivity checks —
+         # equilibrium-seed structural-hash sensitivity checks —
          # pure in-RAM hashing of records, no backend substrate
          _al_name MATCHES "^EquilibriumSeedStructuralHash\\.")
         set_tests_properties("${_al_name}" PROPERTIES LABELS "contract;unit")
@@ -65,9 +64,9 @@ if(EXISTS "${_al_contract_tests_file}")
              _al_name MATCHES "/Mdsplus(#|$)" OR
              _al_name MATCHES "^Occurrences\\.Mdsplus" OR
              _al_name MATCHES "^Mdsplus/MdsplusRealPathMatrix\\." OR
-             # issue #46: MDSplus half of the shared-catalog coverage meta-test
+             # MDSplus half of the shared-catalog coverage meta-test
              _al_name MATCHES "^MdsplusRealPathCatalog\\." OR
-             # issue #34: MDSplus real-DD-path delete characterization
+             # MDSplus real-DD-path delete characterization
              _al_name MATCHES "^MdsplusRealPathDelete\\." OR
              _al_name MATCHES "^MdsplusVersionDrift" OR
              _al_name MATCHES "^MdsplusStructAwareSliceInterpolation" OR
@@ -80,7 +79,7 @@ if(EXISTS "${_al_contract_tests_file}")
              _al_name MATCHES "^UdaEquilibriumSeedParity" OR
              _al_name MATCHES "^Uda/UdaRealPathMatrix\\." OR
              _al_name MATCHES "^Uda/UdaRealPathMatrixKnownDefects\\." OR
-             # issue #46: UDA half of the shared-catalog coverage meta-test
+             # UDA half of the shared-catalog coverage meta-test
              _al_name MATCHES "^UdaRealPathCatalog\\." OR
              _al_name MATCHES "^UdaBreadthTest" OR
              _al_name MATCHES "^UdaAosKnownDefects" OR

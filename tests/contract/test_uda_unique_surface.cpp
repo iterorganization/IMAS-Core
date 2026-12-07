@@ -799,8 +799,8 @@ TEST_F(UdaUniqueSurfaceTest, DatapathScopesCachePopulationFieldOutsideScopeReads
 }
 
 // ===========================================================================
-// Area 5: version-drift check inertness (reworked by issue #39: the tripwire
-// now uses a genuinely MISMATCHED stored fixture).
+// Area 5: version-drift check inertness (the tripwire uses a genuinely
+// MISMATCHED stored fixture).
 //
 // al_begin_dataentry_action (src/al_lowlevel.cpp:868-883) compares
 // backend->getVersion(NULL) (the "compiled" version) against
@@ -820,10 +820,10 @@ TEST_F(UdaUniqueSurfaceTest, DatapathScopesCachePopulationFieldOutsideScopeReads
 // implementation would ALSO accept it. The pins below therefore open a pulse
 // whose stored HDF5_BACKEND_VERSION was deliberately rewritten to an
 // impossible value ("999.0") by the isolated fixture producer
-// hdf5_fixture_tool (issue #36) -- fixture preparation only; every asserted
+// hdf5_fixture_tool -- fixture preparation only; every asserted
 // behavior stays on the public C ABI.
 //
-// Empirically characterized against the reference stack (issue #39): the
+// Empirically characterized against the reference stack: the
 // mismatched pulse does NOT open -- but the refusal comes from the SERVER
 // side, not the client's drift check. The server's IMAS plugin opens the
 // pulse with its own IMAS-Core, whose HDF5BackendFactory rejects any stored

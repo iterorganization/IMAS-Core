@@ -1,22 +1,20 @@
-// MDSplus real-DD-path delete semantics (issue #34, TRACEABILITY.md Part 4
-// DeleteMatrix row).
+// MDSplus real-DD-path delete semantics (TRACEABILITY.md Part 4 DeleteMatrix
+// row).
 //
 // The always-on DeleteMatrix (test_structured_data.cpp) exercises
 // al_delete_data at leaf / structure / DATAOBJECT-root granularity against the
 // synthetic fixture paths (leaf_a, block, "") on HDF5/Memory/ASCII/Flexbuffers.
 // MDSplus is absent from kDeleteBackends because those synthetic paths have no
 // node in its DD-baked model tree -- the same wall RoundTripMatrix/AosMatrix
-// hit (issue #12 Q2/Q5). TRACEABILITY.md long marked the whole MDSplus
-// DeleteMatrix row a `terminal-gap`, even though MDSplusBackend::deleteData
-// (src/mdsplus/mdsplus_backend.cpp:2136) genuinely implements path-scoped
-// deletion. This file closes that gap the same way MdsplusRealPathMatrix
-// (issue #15) closed the RoundTrip gap: with real DD-4.1.1 paths MDSplus can
+// hit. TRACEABILITY.md long marked the whole MDSplus DeleteMatrix row a
+// `terminal-gap`, even though MDSplusBackend::deleteData genuinely implements
+// path-scoped deletion. This file closes that gap the same way
+// MdsplusRealPathMatrix closed the RoundTrip gap: with real DD-4.1.1 paths MDSplus can
 // resolve, and one verdict per granularity.
 //
 // Real DD-4.1.1 paths (validated against the baked-from artifact
 // build-mdsplus/_deps/data-dictionary-src/IDSDef.xml, the same method
-// real_dd_path_catalog.h documents -- the imas-dd MCP tool CLAUDE.md names is
-// not in this session's MCP config):
+// real_dd_path_catalog.h documents):
 //   * equilibrium/code is a plain structure holding several STR_0D leaves
 //     (name, version, description, ...) -- the leaf and structure cases.
 //   * equilibrium/vacuum_toroidal_field/r0 (FLT_0D) is an unrelated sibling
@@ -27,20 +25,19 @@
 //     data is cleared (reads back empty, no longer its seeded value) while
 //     every sibling keeps its value.
 //   * STRUCTURE (al_delete_data("code")) -> XFAIL. deleteData's STRUCTURE
-//     branch (mdsplus_backend.cpp:2147) assumes array-of-structures storage --
+//     branch (in MDSplusBackend::deleteData) assumes array-of-structures storage --
 //     it looks up the `:static`/`.timed_aos` AOS-layout children, which a
 //     plain DD structure has no node for, so the call throws
 //     `%TREE-W-NNF, Node Not Found` and nothing is deleted. Pinned as a
-//     DISABLED_ correct-contract test + an active current-behavior tripwire
-//     (decision D2).
+//     DISABLED_ correct-contract test + an active current-behavior tripwire.
 //   * ROOT  (al_delete_data("")) -> XFAIL, same %TREE-W-NNF cause (the
 //     DATAOBJECT root is itself a STRUCTURE-usage node). Explicit observed
 //     verdict via the same DISABLED_/tripwire pair.
 //
 // Oracle: seed distinguishable values through the public C ABI, al_delete_data
 // at a granularity, reopen the pulse, read every path back. Only the *paths*
-// are real DD; the deletion contract itself is backend behavior (decision D1:
-// the core attaches no DD semantics to any path).
+// are real DD; the deletion contract itself is backend behavior (the core
+// attaches no DD semantics to any path).
 #ifdef AL_CONTRACT_HAVE_MDSPLUS
 
 #include "al_contract.h"

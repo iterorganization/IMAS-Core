@@ -115,21 +115,21 @@ TEST_F(UdaSmokeRoundTrip, ScalarSeededViaHdf5ReadsBackThroughUda) {
 //
 // Broadens the tracer bullet above from one scalar to the full equilibrium-seed
 // composite shape (static scalar + top-level timebase array + a real
-// time_slice/profiles_1d/constraints AOS, tests/contract/equilibrium_seed.h —
-// issues #4/#33/D5), reusing the seed's own generator and structural hash
+// time_slice/profiles_1d/constraints AOS, tests/contract/equilibrium_seed.h),
+// reusing the seed's own generator and structural hash
 // oracle unchanged: seed via HDF5 (fixture setup, same role the baked model
 // tree plays for MDSplus), reopen the identical path through the UDA backend in
 // remote mode, and check what UDA reads back.
 //
 // Empirically (against the docker/uda/ reference stack): the seed is now
-// DD-4.1.1-valid (issue #33), so this is no longer a fixture-shape divergence —
+// DD-4.1.1-valid, so this is no longer a fixture-shape divergence —
 // it splits by shape class. The top-level real DD paths (`vacuum_toroidal_field
 // /r0` scalar, the `time` timebase array) round-trip cleanly. But the seed's
 // dynamic leaves nested inside the `time_slice` struct_array come back absent
 // through UDA remote mode + backend=hdf5 — the independently-pinned
 // UdaAosKnownDefects defect (test_uda_breadth.cpp), the same one
 // UdaRealPathMatrixKnownDefects pins for COMPLEX cells. So the full structural
-// hash cannot match. That is a genuine UDA xfail, pinned per D2 below
+// hash cannot match. That is a genuine UDA xfail, pinned below
 // (DISABLED_FullSeedRoundTripsThroughUda correct-contract +
 // TopLevelRoundTripsButAosLeavesReadAbsent active tripwire), NOT fixture
 // invalidity: the identical seed round-trips fully on HDF5/Memory/ASCII/MDSplus
@@ -198,7 +198,7 @@ void expect_top_level_roundtrips(int uda_ctx) {
     AL_ASSERT_OK(al_end_action(op));
 }
 
-// Covered (issue #33): the whole DD-valid seed round-trips through UDA remote
+// Covered: the whole DD-valid seed round-trips through UDA remote
 // mode -- the static scalar, the top-level timebase array, AND the time_slice
 // struct_array's dynamic leaves (time, profiles_1d/psi, global_quantities/ip,
 // constraints/ip/{measured,weight}) -- reproducing the structural hash exactly.

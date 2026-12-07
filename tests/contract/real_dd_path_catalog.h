@@ -1,5 +1,5 @@
-// Shared real-DD-path catalog for the MDSplus (#15) and UDA (#25) breadth
-// matrices (issue #46, TRACEABILITY.md Parts 4/5).
+// Shared real-DD-path catalog for the MDSplus and UDA breadth
+// matrices (TRACEABILITY.md Parts 4/5).
 //
 // Both real-path suites sweep the same {CHAR, INTEGER, DOUBLE, COMPLEX} x rank
 // {0 .. MAXDIM} space against curated *real* DD-4.1.1 paths (a made-up field
@@ -9,7 +9,7 @@
 // DD, identical for both backends. This header is the single source of truth
 // for that catalog so a path correction, a terminal-gap rationale, or a new
 // (type, rank) cell is edited in exactly one place and the two matrices cannot
-// silently diverge (issue #46).
+// silently diverge.
 //
 // What stays OUT of the catalog, on purpose: backend-specific expected
 // outcomes. A cell can be a plain pass on one backend and a storage-model
@@ -23,7 +23,7 @@
 // ALBuildDataDictionary.cmake downloads and the model tree is compiled from),
 // to find, per (type, rank) cell, a real field of that data_type together with
 // its struct_array ancestor chain -- empirical characterization against the
-// real shipped artifact (TEST_STRATEGY D2). imas-dd MCP validation is used for
+// real shipped artifact. imas-dd MCP validation is used for
 // catalog changes.
 #ifndef AL_CONTRACT_REAL_DD_PATH_CATALOG_H
 #define AL_CONTRACT_REAL_DD_PATH_CATALOG_H
@@ -77,8 +77,8 @@ const std::vector<CatalogEntry>& catalog();
 
 // Canonical, stable parameter-name suffix for a cell, e.g. "DOUBLE_r3". Used
 // verbatim as the INSTANTIATE_TEST_SUITE_P case-name in both backend suites, so
-// existing test names / TRACEABILITY references stay stable across the #46
-// extraction.
+// existing test names / TRACEABILITY references stay stable now that the
+// catalog is shared.
 std::string case_name(DType dt, int rank);
 inline std::string case_name(const CatalogEntry& e) {
     return case_name(e.dt, e.rank);

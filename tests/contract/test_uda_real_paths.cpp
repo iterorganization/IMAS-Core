@@ -1,9 +1,8 @@
 // UDA real-DD-path datatype x rank breadth (issue #25, TRACEABILITY.md Part 5,
 // acceptance criterion 1/2).
 //
-// This is the UDA analogue of test_mdsplus_real_paths.cpp (issue #15): the same
-// curated real-DD-4.1.1 path set, now the shared real_dd::catalog() (issue
-// #46). UDA hits the identical structural wall MDSplus does -- RoundTripMatrix's
+// This is the UDA analogue of test_mdsplus_real_paths.cpp: the same curated
+// real-DD-4.1.1 path set, now the shared real_dd::catalog(). UDA hits the identical structural wall MDSplus does -- RoundTripMatrix's
 // opaque synthetic paths have no node in the schema either backend validates
 // against (MDSplus: a baked binary model tree; UDA: the DD XML walked at
 // runtime, src/uda/uda_xml.cpp find_node()). See real_dd_path_catalog.h for the
@@ -292,7 +291,7 @@ TEST_P(UdaRealPathMatrix, RealPathRoundTrip) {
 // aren't paren-protected, so they would otherwise split this macro's argument
 // list at the preprocessor stage (INSTANTIATE_TEST_SUITE_P only tracks paren
 // nesting, not brace nesting). Case names come from the shared catalog so they
-// stay stable across the #46 extraction (e.g. "COMPLEX_r1").
+// stay stable now that the catalog is shared (e.g. "COMPLEX_r1").
 std::string NameUdaRealPathMatrixCase(
     const ::testing::TestParamInfo<UdaCell>& info) {
     return al_contract::real_dd::case_name(*info.param.entry);
@@ -302,7 +301,7 @@ INSTANTIATE_TEST_SUITE_P(Uda, UdaRealPathMatrix,
                          ::testing::ValuesIn(uda_cells()),
                          NameUdaRealPathMatrixCase);
 
-// Meta-test (issue #46): the UDA matrix maps the shared catalog 1:1 -- one cell
+// Meta-test: the UDA matrix maps the shared catalog 1:1 -- one cell
 // per catalog key, no duplicate, none dropped. A future refactor that filters
 // cells out of uda_cells() turns this red instead of silently shrinking the
 // matrix.
@@ -324,7 +323,7 @@ TEST(UdaRealPathCatalog, CoversEveryCatalogKeyOnce) {
         << "UDA matrix and catalog key sets diverge";
 }
 
-// Exact D2 pins for the COMPLEX matrix cells affected by the dynamic-leaf-
+// Exact DISABLED_/tripwire pins for the COMPLEX matrix cells affected by the dynamic-leaf-
 // inside-AOS defect. The disabled correct-contract test and enabled
 // current-behavior tripwire deliberately share run_cell_with_read_expectation,
 // so both traverse the same public C ABI and the same real DD path. A targeted

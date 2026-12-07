@@ -350,10 +350,9 @@ TEST_F(PluginTest, UnregisterNeverBoundPluginLeavesItRegistered_CurrentBehavior)
 }
 
 // ===========================================================================
-// DEFECT (D2): dlopen failure in registerPlugin is guarded only by an assert.
-// FUNCTIONALITY_INVENTORY.md:355-360, src/al_lowlevel.cpp:350-357: a failed
-// dlopen() is printf'd and asserted, so current behavior is BUILD-MODE
-// DEPENDENT and the pins below are too (issue #32):
+// DEFECT: dlopen failure in LLplugin::registerPlugin is guarded only by an
+// assert: a failed dlopen() is printf'd and asserted, so current behavior is
+// BUILD-MODE DEPENDENT and the pins below are too:
 //
 //   - assert-enabled builds (Debug, no NDEBUG): the assert fires -> SIGABRT.
 //     Pinned with a death test so the abort happens in a child process and
@@ -438,7 +437,7 @@ TEST_F(PluginTest, RegisterUnloadableSharedLibSwallowsAssert_CurrentBehavior) {
 // death-test child so the runner survives; pin SIGABRT + the assertion text
 // specifically, so an unrelated crash is not mistaken for this defect. The
 // fixture artifacts are created and removed by the PARENT — the child dying
-// must not leak the temp dir (issue #32).
+// must not leak the temp dir.
 TEST_F(PluginTest, RegisterUnloadableSharedLibAbortsOnAssert_CurrentBehavior) {
     GTEST_FLAG_SET(death_test_style, "threadsafe");
     namespace fs = std::filesystem;
@@ -462,8 +461,8 @@ TEST_F(PluginTest, RegisterUnloadableSharedLibAbortsOnAssert_CurrentBehavior) {
         },
         ::testing::KilledBySignal(SIGABRT), "[Aa]ssert")
         << "expected the registerPlugin dlopen assert to abort in an "
-           "assert-enabled build (src/al_lowlevel.cpp, "
-           "FUNCTIONALITY_INVENTORY.md:355-360). If this no longer dies, the "
+           "assert-enabled build (LLplugin::registerPlugin). "
+           "If this no longer dies, the "
            "handling was fixed — enable "
            "PluginTest.RegisterUnloadableSharedLibReportsDlopenFailure.";
     unsetenv("AL_CONTRACT_BADPLUGIN_DIR");

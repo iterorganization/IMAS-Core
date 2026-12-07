@@ -13,7 +13,7 @@
 // multiple IDSs (the model tree is baked from the whole IDSDef.xml, so this
 // exercises that whole-DD bake, not one container).
 //
-// The curated path set is the shared real_dd::catalog() (issue #46): the IDS,
+// The curated path set is the shared real_dd::catalog(): the IDS,
 // struct_array chain, leaf, and terminal-gap DD facts are identical for MDSplus
 // and UDA and live in real_dd_path_catalog.{h,cpp}. Only MDSplus's own
 // storage-model verdicts stay here (kDivergences below).
@@ -67,7 +67,7 @@ namespace {
 // MDSplus's own verdict for a catalog cell, layered on top of the shared path.
 // `divergence_reason` non-null means the cell round-tripped but not as a plain
 // pass -- a legitimate storage-model difference empirically confirmed by
-// running it (see CHAR_r0 below), not a defect (D2); the round trip is
+// running it (see CHAR_r0 below), not a defect; the round trip is
 // attempted up to the point that confirms the divergence, then the test
 // self-reports via GTEST_SKIP() rather than asserting equality. terminal-gap
 // cells (a DD fact) come straight from the catalog entry.
@@ -246,7 +246,7 @@ TEST_P(MdsplusRealPathMatrix, RealPathRoundTrip) {
 // aren't paren-protected, so they would otherwise split this macro's argument
 // list at the preprocessor stage (INSTANTIATE_TEST_SUITE_P only tracks paren
 // nesting, not brace nesting). Case names come from the shared catalog so they
-// stay stable across the #46 extraction (e.g. "DOUBLE_r3").
+// stay stable now that the catalog is shared (e.g. "DOUBLE_r3").
 std::string NameMdsplusRealPathMatrixCase(
     const ::testing::TestParamInfo<MdsplusCell>& info) {
     return al_contract::real_dd::case_name(*info.param.entry);
@@ -256,7 +256,7 @@ INSTANTIATE_TEST_SUITE_P(Mdsplus, MdsplusRealPathMatrix,
                          ::testing::ValuesIn(mdsplus_cells()),
                          NameMdsplusRealPathMatrixCase);
 
-// Meta-test (issue #46): the MDSplus matrix maps the shared catalog 1:1 -- one
+// Meta-test: the MDSplus matrix maps the shared catalog 1:1 -- one
 // cell per catalog key, no duplicate, none dropped. A future refactor that
 // filters cells out of mdsplus_cells() turns this red instead of silently
 // shrinking the matrix.
