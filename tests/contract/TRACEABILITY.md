@@ -20,7 +20,7 @@ Status vocabulary:
 - **xfail** — a genuine defect; the test asserts the *correct* behavior and is
   expected-fail (decision D2, `DISABLED_` + a paired current-behavior tripwire).
   Flipping to pass means someone fixed it.
-- **divergence** (issue #12, Part 4) — not a defect: a legitimate storage-model
+- **divergence** (Part 4) — not a defect: a legitimate storage-model
   difference where a parity row's synthetic/DD-agnostic test shape doesn't
   transfer to a backend that enforces something the others don't (e.g.
   MDSplus resolving every path against a real DD-baked model tree). The test
@@ -227,8 +227,8 @@ and points at the same test.
 | **C** `beginArraystructAction` | :601-606 | ✓ (Memory) | ✓ (HDF5) | via `al_begin_arraystruct_action` — see Cluster 2 row above. MDSplus: joined (divergence) plus its own unique struct-aware slice/segment-write surface — see Part 4 | covered (indirect) |
 | **D** `get_occurrences` | :612-616 | — | ✓ | via `al_get_occurrences` — `Occurrences.*`. MDSplus: see Part 4 | covered (indirect) |
 | **D** `list_filled_paths` (per-backend: HDF5 real, others throw) | :618-640 | ✓ (Memory) | ✓ (HDF5) | via `al_list_filled_paths` — `CapabilityMatrix.ListFilledPathsPositiveOrRefused` pins both the HDF5 impl and the unconditional throw on Memory·ASCII·Flexbuffers. MDSplus: throws unconditionally too, same as Memory·ASCII·Flexbuffers — see Part 4 | covered |
-| **E** `supportsTimeDataInterpolation` / `supportsTimeRangeOperation` | :644-690 | ✓ (Memory) | ✓ (HDF5) | asserted through their sole ABI consequence (op accepted vs refused per backend): `CapabilityMatrix.{TimeRange,Slice,SliceWriteBegin}*`. The empirically-corrected fact that **Memory supports slice** (D2 over the issue's assumption) is encoded here. MDSplus: `supportsTimeDataInterpolation` unconditionally `true`, `supportsTimeRangeOperation` unconditionally `false` — see Part 4 | covered (indirect) |
-| **E** `initDataInterpolationComponent` (framework-driven) | :644-690 | — | — | Confirmed unconditionally invoked from `Backend::create()` for any backend that supports slice or timerange (src/al_backend.cpp:88-89), i.e. on every relevant `al_begin_dataentry_action` already exercised elsewhere in this suite — but it has no side effect distinguishable through the C ABI beyond enabling the slice/timerange machinery `Hdf5TimeDependent.*`/`CapabilityMatrix.*` already cover. **Terminal gap**: genuinely not separately ABI-observable, not merely untested. Applies identically to MDSplus (also slice-capable) — same terminal gap, not a separate one | gap |
+| **E** `supportsTimeDataInterpolation` / `supportsTimeRangeOperation` | `al_backend.h` | ✓ (Memory) | ✓ (HDF5) | asserted through their sole ABI consequence (op accepted vs refused per backend): `CapabilityMatrix.{TimeRange,Slice,SliceWriteBegin}*`. The empirically-established fact that **Memory supports slice** (contrary to a common assumption) is encoded here. MDSplus: `supportsTimeDataInterpolation` unconditionally `true`, `supportsTimeRangeOperation` unconditionally `false` — see Part 4 | covered (indirect) |
+| **E** `initDataInterpolationComponent` (framework-driven) | `Backend::create` | — | — | Confirmed unconditionally invoked from `Backend::create()` for any backend that supports slice or timerange, i.e. on every relevant `al_begin_dataentry_action` already exercised elsewhere in this suite — but it has no side effect distinguishable through the C ABI beyond enabling the slice/timerange machinery `Hdf5TimeDependent.*`/`CapabilityMatrix.*` already cover. **Terminal gap**: genuinely not separately ABI-observable, not merely untested. Applies identically to MDSplus (also slice-capable) — same terminal gap, not a separate one | gap |
 
 ---
 
@@ -279,39 +279,38 @@ whoever fixed it to enable the paired `DISABLED_` correct-contract test:
 
 ---
 
-# Part 4 — MDSplus backend (compile-guarded tier)  (issue #12)
+# Part 4 — MDSplus backend (compile-guarded tier)
 
-**Progress summary (issue #18): zero `gap` rows remain in Part 4 — every one
+**Progress summary: zero `gap` rows remain in Part 4 — every one
 of its 18 rows is terminal (12 `covered`/`covered (indirect)`, 3
 `divergence`, 1 `xfail`, 2 `terminal-gap`).** The one capability with no
-MDSplus row at all as of issue #17 — `al_delete_data` — is closed here as an
+MDSplus row at all — `al_delete_data` — is closed here as an
 explicit `terminal-gap` row (see the `DeleteMatrix` row below) rather than
 left silently absent; every other row already carried a terminal verdict.
 The corresponding shared always-on rows in Part 1/Part 2 above now each
 carry a one-line "MDSplus: see Part 4" note.
 
-**Progress: the MDSplus-unique surface landed (issue #17), closing Part 4's
-last deferred row, on top of the version-drift check (issue #16), the
-real-DD-path datatype × rank breadth (issue #15), the parity sweep (issue
-#14), and the tracer bullet (issue #13).** MDSplus is a parameter/case in all
-five fixtures issue #14 named — `DataEntryModes`, `CapabilityMatrix`,
+**Progress: the tracer bullet, the parity sweep, the real-DD-path datatype ×
+rank breadth, the version-drift check, and finally the MDSplus-unique surface,
+which closed Part 4's last deferred row.** MDSplus is a parameter/case in
+five fixtures — `DataEntryModes`, `CapabilityMatrix`,
 `Occurrences`, `AosMatrix`, `EquilibriumSeedMatrix` — with every resulting row
-triaged to a terminal status (`covered` or `divergence`; no genuine defect
-surfaced, so no `xfail` this round). Issue #15 adds a dedicated real-DD-path
+triaged to a terminal status (`covered` or `divergence`; the parity sweep
+surfaced no genuine defect, so no `xfail` there). A dedicated real-DD-path
 breadth matrix (`test_mdsplus_real_paths.cpp`, `Mdsplus/MdsplusRealPathMatrix.*`)
-covering every `{CHAR, INTEGER, DOUBLE, COMPLEX} x rank {0..7}` cell the DD
+covers every `{CHAR, INTEGER, DOUBLE, COMPLEX} x rank {0..7}` cell the DD
 actually contains — the one parity area `RoundTripMatrix` structurally cannot
-join MDSplus for (its opaque synthetic paths have no model-tree node). Issue
-#16 adds the version-drift check (`test_mdsplus_version_drift.cpp`,
-`MdsplusVersionDrift.*`), pinning both the matching-version and
-mismatched-version cases through the public C ABI. Issue #17 adds the
-MDSplus-unique surface (`test_mdsplus_unique_surface.cpp`) — struct-aware
+join MDSplus for (its opaque synthetic paths have no model-tree node). The
+version-drift check (`test_mdsplus_version_drift.cpp`,
+`MdsplusVersionDrift.*`) pins both the matching-version and
+mismatched-version cases through the public C ABI. The
+MDSplus-unique surface (`test_mdsplus_unique_surface.cpp`) covers struct-aware
 slice interpolation (`covered`), timerange resampling (`covered`, but with no
 unique surface — see below), segment-backed dynamic writes (`covered`, plus
 one genuine `xfail` crash defect it surfaced), and the timebase cache
 (`covered`) — see its own subsection below for details.
 
-**Finding (issue #16): this closes Part 2 row B's "gap" for MDSplus, but not
+**Finding: the drift check closes Part 2 row B's "gap" for MDSplus, but not
 for HDF5.** Part 2 row B left the version-drift check a `gap` because forcing
 the mismatch needs writing a different backend-version value into the opened
 pulse after creation — for HDF5 that means poking its on-disk backend-version
@@ -335,14 +334,15 @@ defined only when `AL_BACKEND_MDSPLUS=ON`), so every MDSplus case in
 `test_mdsplus.cpp`, `test_mdsplus_real_paths.cpp`, `test_mdsplus_version_drift.cpp`,
 `test_mdsplus_unique_surface.cpp`, `test_pulse_lifecycle.cpp`,
 `test_structured_data.cpp`, and `test_capability_gated.cpp` compiles out
-entirely otherwise. Runtime-skipped (`GTEST_SKIP()`, never failed, per D4)
+entirely otherwise. Runtime-skipped (`GTEST_SKIP()`, never failed)
 when `MDSPLUS_MODELS_PATH` is unset. CTest label `mdsplus` (`ctest -L mdsplus`)
 covers the whole parity set plus the breadth matrix, the version-drift check,
-and the unique surface (issue #16 extended the label's `TEST_FILTER`
-carve-out in `CMakeLists.txt` with `MdsplusVersionDrift*`, and added a
-test-only `find_package(MDSplus)` + include/link wiring onto `contract_tests`,
-gated behind the same `AL_BACKEND_MDSPLUS` option; issue #17 extends the same
-carve-out with `MdsplusStructAwareSliceInterpolation*`,
+and the unique surface. The version-drift check extended the label's
+`TEST_FILTER` carve-out in `CMakeLists.txt` with `MdsplusVersionDrift*`, and
+added a test-only `find_package(MDSplus)` + include/link wiring onto
+`contract_tests`, gated behind the same `AL_BACKEND_MDSPLUS` option; the
+unique surface extends the same carve-out with
+`MdsplusStructAwareSliceInterpolation*`,
 `MdsplusTimerangeResampling*`, `MdsplusSegmentBackedWrites*`,
 `MdsplusSliceWriteKnownDefects*`, `MdsplusSliceWriteKnownDefectsDeath*`, and
 `MdsplusTimebaseCache*` -- no new build plumbing needed, since every case in
@@ -352,38 +352,38 @@ Characterization environment: `docker/mdsplus/` (aarch64, DD 4.1.1 baked model
 tree — see its README for the characterization-discovered deviation from the
 issue's Ubuntu 22.04 starting point).
 
-## Characterization-discovered facts (issue #14)
+## Characterization-discovered facts
 
-Resolved empirically against the real baked DD-4.1.1 model tree (issue #12's
-explicit open items), not assumed:
+Resolved empirically against the real baked DD-4.1.1 model tree, not
+assumed:
 
 - **Occurrence-naming convention**: a *third* convention, distinct from HDF5's
   `<ids>_<N>` and ASCII's `<ids>/<N>` — except it turns out to be the exact
   same slash form as ASCII, `<ids>/<N>`. `mdsconvertPath`'s `SEPARATORS`
-  (`src/mdsplus/mdsplus_backend.cpp:25`) tokenizes on `/`, so
+  (`src/mdsplus/mdsplus_backend.cpp`) tokenizes on `/`, so
   `"equilibrium/2"` resolves to the real, pre-baked structural child node the
   model tree already contains for occurrence 2 — occurrence slots are static
   model structure, never dynamically created. Confirmed:
   `Occurrences.MdsplusListsWrittenOccurrences` writes occurrence 0 and
   occurrence 2 (as `"equilibrium/2"`) and gets both back from
   `al_get_occurrences`.
-- **`get_occurrences` is real** (`src/mdsplus/mdsplus_backend.cpp:4887-4954`):
+- **`get_occurrences` is real** (`MDSplusBackend::get_occurrences`):
   it walks the IDS node's numeric-named children and reports an occurrence as
   "filled" iff its `ids_properties/homogeneous_time` has nonzero length — so a
   write that sets only a data field, without `homogeneous_time`, is invisible
   to `get_occurrences` even though the data is genuinely there.
 - **`list_filled_paths` is NOT real**: it throws unconditionally
-  (`src/mdsplus/mdsplus_backend.cpp:4956-4958`, "not implemented in the
+  (`MDSplusBackend::list_filled_paths`, "not implemented in the
   MDSplus Backend") — `BACKEND_ERR`, matching every other non-HDF5 always-on
   backend. Confirmed via `CapabilityMatrix.ListFilledPathsPositiveOrRefused/Mdsplus`.
 - **`supportsTimeDataInterpolation()` is unconditionally `true`**
-  (`src/mdsplus/mdsplus_backend.h:255-257`) and slice read/write genuinely
+  (`src/mdsplus/mdsplus_backend.h`) and slice read/write genuinely
   round-trip (confirmed: a `CLOSEST_INTERP` slice read returns the exact
   written value). **`supportsTimeRangeOperation()` is unconditionally `false`**
-  (`src/mdsplus/mdsplus_backend.cpp:5444-5446`) → `LOWLEVEL_ERR`, matching
+  (`MDSplusBackend::supportsTimeRangeOperation`) → `LOWLEVEL_ERR`, matching
   Memory/ASCII/Flexbuffers.
 - **MDSplus requires real, DD-conformant paths for anything beyond a plain
-  scalar** (issue #12 Q2's premise, now with concrete evidence): a synthetic
+  scalar** (now with concrete evidence): a synthetic
   field name with no corresponding model-tree node throws `%TREE-W-NNF, Node
   Not Found` — immediately for a plain (non-timed) `al_write_data`, but
   **deferred to `al_end_action`** for a timed write or an AOS flush (the value
@@ -399,27 +399,25 @@ explicit open items), not assumed:
 | Cluster / Capability | Test(s) | Status |
 |---|---|---|
 | Tracer bullet: one equilibrium scalar (`vacuum_toroidal_field/r0`, reusing `equilibrium_seed.h`) write→read self-consistency round trip through the C ABI against a real MDSplus tree | `MdsplusTracerBullet.ScalarSurvivesWriteThenRead` | covered |
-| Parity: `DataEntryModes` mode matrix (`OPEN_PULSE` absent/present, `FORCE_OPEN_PULSE`, `CREATE_PULSE` guard) — `openPulse`'s mode switch guards `CREATE_PULSE` against an existing `ids_001.tree` exactly like HDF5/Memory (`src/mdsplus/mdsplus_backend.cpp:4507-4510`); no ASCII-style defect | `Backends/DataEntryModes.*/Mdsplus` (4 cases) | covered |
+| Parity: `DataEntryModes` mode matrix (`OPEN_PULSE` absent/present, `FORCE_OPEN_PULSE`, `CREATE_PULSE` guard) — `openPulse`'s mode switch guards `CREATE_PULSE` against an existing `ids_001.tree` exactly like HDF5/Memory; no ASCII-style defect | `Backends/DataEntryModes.*/Mdsplus` (4 cases) | covered |
 | Parity: `CapabilityMatrix` — slice read/write positive (real interpolation round trip), timerange refused (`LOWLEVEL_ERR`), `list_filled_paths` refused (`BACKEND_ERR`) | `Backends/CapabilityMatrix.{TimeRangeReadPositiveOrRefused,SliceReadPositiveOrRefused,SliceWriteBeginPositiveOrRefused,ListFilledPathsPositiveOrRefused}/Mdsplus` (4 cases) | covered |
 | Parity: `Occurrences` — real implementation, `<ids>/<N>` naming convention (see characterization facts above) | `Occurrences.MdsplusListsWrittenOccurrences` | covered |
-| Parity: `AosMatrix` (top-level + nested write→iterate→read) — **divergence, not a defect**: MDSplus resolves every path against its real DD-baked model tree, so this fixture's synthetic field names (`"elements"`/`"val"`, `"outer"`/`"inner"`) have no corresponding node; `al_begin_arraystruct_action` and the per-element writes report success (buffered), but the flush at `al_end_action` throws `%TREE-W-NNF, Node Not Found`. Real DD-conformant AOS paths round-trip through the identical sequence (see characterization facts above) — the fixture's synthetic-path design simply cannot transfer to a model-tree-backed backend, the same reason `RoundTripMatrix` already excludes MDSplus (issue #12 Q5) | `Backends/AosMatrix.{TopLevelWriteIterateRead,NestedWriteIterateRead}/Mdsplus` (both `GTEST_SKIP()`, `AosExpect::Divergence`) | divergence |
+| Parity: `AosMatrix` (top-level + nested write→iterate→read) — **divergence, not a defect**: MDSplus resolves every path against its real DD-baked model tree, so this fixture's synthetic field names (`"elements"`/`"val"`, `"outer"`/`"inner"`) have no corresponding node; `al_begin_arraystruct_action` and the per-element writes report success (buffered), but the flush at `al_end_action` throws `%TREE-W-NNF, Node Not Found`. Real DD-conformant AOS paths round-trip through the identical sequence (see characterization facts above) — the fixture's synthetic-path design simply cannot transfer to a model-tree-backed backend, the same reason `RoundTripMatrix` already excludes MDSplus (same reason) | `Backends/AosMatrix.{TopLevelWriteIterateRead,NestedWriteIterateRead}/Mdsplus` (both `GTEST_SKIP()`, `AosExpect::Divergence`) | divergence |
 | Parity: `EquilibriumSeedMatrix` (composite scalar + timebase-carrying 2-D array + `constraints` AOS, hash oracle) — **divergence, not a defect**: the scalar sub-shape round-trips (already proven by the tracer bullet above), but the seed's flat-tensorized `profiles_1d/psi` write and its generic `constraints`/`{measured,weight}` AOS shape don't match the real equilibrium DD layout MDSplus enforces (real `profiles_1d` is a genuine dynamic AOS, not a flat dataset at that path; real `constraints` is a fixed container of specific constraint sub-objects, not a generic AOS) — both throw `%TREE-W-NNF, Node Not Found`. MDSplus **is** instantiated in `kSeedBackends[]` (mirroring `AosMatrix` above), and the case is skipped in-place via `GTEST_SKIP()` rather than run and fail | `Backends/EquilibriumSeedMatrix.RoundTripHashMatches/Mdsplus` (`GTEST_SKIP()`) | divergence |
 | Parity: `DeleteMatrix` (leaf / structure / DATAOBJECT-root granularity) — **terminal gap, closed here as an explicit row rather than left silently absent (issue #18)**: MDSplus is not instantiated in `kDeleteBackends[]` at all. Joining it would hit the same wall as `AosMatrix`/`RoundTripMatrix` above — the fixture's synthetic paths (`leaf_a`, `block`, top-level `""`) have no corresponding model-tree node, so even the divergence-and-skip pattern used for `AosMatrix`/`EquilibriumSeedMatrix` doesn't cleanly apply (unlike those, `MDSplusBackend::deleteData` — `mdsplus_backend.cpp:2136` — genuinely implements path-scoped leaf/structure delete, unlike HDF5's ignore-`path` defect, so a real characterization would be informative, not a structural no-op). A dedicated real-DD-path delete test mirroring `MdsplusRealPathMatrix` (issue #15) was not built in this closing pass — left as a deliberate, explained terminal gap for a future step, not a defect and not a silent omission | none — see reasoning | terminal-gap |
 
-### Real-DD-path datatype × rank breadth (issue #15)
+### Real-DD-path datatype × rank breadth
 
 Where the rows above join MDSplus to the *existing* fixtures' synthetic
 shapes, this matrix instead curates one **real** DD-4.1.1 path per
 `{CHAR, INTEGER, DOUBLE, COMPLEX} x rank {0..7}` cell — the axis
 `RoundTripMatrix` already sweeps on the always-on tier, but against opaque
-paths MDSplus cannot resolve (issue #12 Q2/Q5). Path curation method: the
-`imas-dd` MCP tool CLAUDE.md names was not present in this session's MCP
-configuration, so the same question it would answer was resolved by walking
-the actual baked-from artifact directly —
+paths MDSplus cannot resolve (they have no model-tree node). Path curation
+method: walking the actual baked-from artifact directly —
 `build-mdsplus/_deps/data-dictionary-src/IDSDef.xml` (the DD-4.1.1 source
 `ALBuildDataDictionary.cmake` downloads and the model tree is compiled from)
-— which is still empirical characterization against the real shipped
-artifact (D2), just queried by hand instead of through the MCP wrapper. The
+— which is empirical characterization against the real shipped
+artifact, not an assumption about what the DD contains. The
 18 covered cells collectively span 10 distinct real IDSs (`equilibrium`,
 `b_field_non_axisymmetric`, `amns_data`, `magnetics`, `temporary`,
 `balance_of_plant`, `bolometer`, `gyrokinetics_local`, `waves`,
@@ -433,7 +431,7 @@ cell), confirming the model tree's whole-DD bake, not one container.
   through the identical `al_begin_arraystruct_action` idiom `AosMatrix`
   already proved round-trips against MDSplus for real DD-conformant paths (a
   single element is written, no breadth beyond one element — AOS breadth
-  itself stays `AosMatrix`/#14's job): INTEGER r3 and DOUBLE r6 use the DD's
+  itself stays `AosMatrix`'s job): INTEGER r3 and DOUBLE r6 use the DD's
   own generic self-test IDS, `temporary` (`constant_integer3d/value`,
   `constant_float6d/value`, one AOS level); COMPLEX r3/r5 use
   `runaway_electrons` (`distribution/markers/orbit_integrals[_instant]/values`,
@@ -475,9 +473,9 @@ cell), confirming the model tree's whole-DD bake, not one container.
 | Real-path breadth: 5 (type, rank) cells reachable only inside a struct_array — INTEGER r3, DOUBLE r6 (`temporary`, 1 AOS level), COMPLEX r3/r5 (`runaway_electrons`, 1 AOS level), COMPLEX r1 (`waves`, 3 nested AOS levels, the deepest real case in the whole DD) — round-trip via the same `al_begin_arraystruct_action` idiom `AosMatrix` already proved against MDSplus | `Mdsplus/MdsplusRealPathMatrix.RealPathRoundTrip/{INTEGER_r3,DOUBLE_r6,COMPLEX_r1,COMPLEX_r3,COMPLEX_r5}` | covered |
 | ↳ CHAR r0 (a bare scalar char) against a real STR_0D node (`equilibrium`'s `code/name`) — **divergence, not a defect**: MDSplus's real text node is inherently string-shaped (1-D) and correctly refuses a dim=0 read-back ("expected CHAR_DATA in 0D but got CHAR_DATA in 1D") instead of silently misreading it; contrast HDF5's genuine crash on the same synthetic shape (see characterization facts above) | `Mdsplus/MdsplusRealPathMatrix.RealPathRoundTrip/CHAR_r0` (`GTEST_SKIP()`) | divergence |
 | ↳ 13 (type, rank) cells the DD contains nowhere at any nesting depth: CHAR r3–r7, INTEGER r4–r7, DOUBLE r7, COMPLEX r0, COMPLEX r6–r7 (see characterization facts above for the per-type ceiling each hits) | `Mdsplus/MdsplusRealPathMatrix.RealPathRoundTrip/{CHAR_r3..CHAR_r7,INTEGER_r4..INTEGER_r7,DOUBLE_r7,COMPLEX_r0,COMPLEX_r6,COMPLEX_r7}` (13 cases, each `GTEST_SKIP()` with its specific reason) | terminal-gap |
-| Unique: struct-aware slice interpolation, timerange resampling, segments, timebase cache | see the "MDSplus-unique surface" subsection below | covered / xfail (issue #17) |
+| Unique: struct-aware slice interpolation, timerange resampling, segments, timebase cache | see the "MDSplus-unique surface" subsection below | covered / xfail |
 
-### MDSplus-unique surface (issue #17)
+### MDSplus-unique surface
 
 `test_mdsplus_unique_surface.cpp` — behavior with no HDF5-tier analogue,
 because it depends on MDSplus's real segment-based time-series storage, not
@@ -490,8 +488,8 @@ divergence notes above and in `test_mdsplus_real_paths.cpp`'s header.
 
 - **Struct-aware slice interpolation**: `al_begin_arraystruct_action` on a
   SLICE_OP context reaches `MDSplusBackend::readSliceApd`
-  (`mdsplus_backend.cpp:3359`) instead of the plain-leaf `readSlice`; for
-  `LINEAR_INTERP` it calls `interpolateStruct` (`mdsplus_backend.cpp:3675`),
+  instead of the plain-leaf `readSlice`; for
+  `LINEAR_INTERP` it calls `interpolateStruct`,
   which interpolates every numeric leaf of the struct, not just one —
   confirmed by writing two leaves (`time`, `global_quantities/ip`) inside the
   same AOS element and observing both come back correctly interpolated from
@@ -499,19 +497,19 @@ divergence notes above and in `test_mdsplus_real_paths.cpp`'s header.
   interpolates a single scalar leaf).
 - **Timerange resampling**: no unique MDSplus surface exists.
   `supportsTimeRangeOperation()` is unconditionally `false`
-  (`mdsplus_backend.cpp:5444-5446`), so `al_lowlevel.cpp`'s capability gate
+  in `MDSplusBackend`, so `al_lowlevel.cpp`'s capability gate
   refuses `al_begin_timerange_action` with `LOWLEVEL_ERR` before the backend
   is reached at all — already pinned as parity by
   `CapabilityMatrix.TimeRangeReadPositiveOrRefused/Mdsplus`
   (`test_capability_gated.cpp`). This file re-asserts the same refusal
   directly against its own real DD path so the finding is self-contained.
 - **Segment-backed dynamic writes**: `MDSplusBackend::beginWriteArraystruct`
-  dispatches to `writeDynamicApd` (`mdsplus_backend.cpp:2688`) with
+  dispatches to `writeDynamicApd` with
   `append=true` specifically for a SLICE_OP write against a timebase-carrying
-  AOS (`mdsplus_backend.cpp:5257,5264,5317,5324`) — genuinely appending one
+  AOS (`MDSplusBackend::endAction`) — genuinely appending one
   more element's serialized `MDSplus::Apd` as a new segment, rather than the
   whole-container rewrite a GLOBAL_OP write does
-  (`mdsplus_backend.cpp:5243,5245,5292,5295`). Confirmed by appending five
+  (also in `endAction`). Confirmed by appending five
   elements one WRITE session at a time and reading every one back
   independently — in contrast to HDF5's own scalar slice-append defect
   (`Hdf5SliceAppend.OnlyLastAppendedSlicePersists_CurrentBehavior`,
@@ -530,27 +528,27 @@ divergence notes above and in `test_mdsplus_real_paths.cpp`'s header.
   the scalar-leaf shape is a distinct, fixable defect is left unresolved —
   out of scope for this pass.
 - **New defect found (xfail)**: `MDSplusBackend::writeData`'s SLICE_OP branch
-  (`mdsplus_backend.cpp:4586-4591`) dereferences `size[0]` unconditionally —
+  dereferences `size[0]` unconditionally —
   `if(size[0] > 1) writeTimedData(...); else writeSlice(...);` — but the C ABI
   passes `size == nullptr` for any dim=0 (scalar) write. Writing **any**
   scalar field inside a SLICE_OP write action therefore segfaults MDSplus,
   unconditionally — discovered when this file's first draft tried the exact
   idiom `Hdf5SliceAppend` uses to seed `homogeneous_time` inside its
-  slice-write loop (fine on HDF5, crashes on MDSplus). Pinned per D2:
+  slice-write loop (fine on HDF5, crashes on MDSplus). Pinned by a pair:
   `MdsplusSliceWriteKnownDefects.DISABLED_ScalarWriteWithinSliceActionSucceeds`
   (correct contract) +
   `MdsplusSliceWriteKnownDefectsDeath.ScalarWriteWithinSliceActionCurrentlyCrashes`
   (current-behavior death-test tripwire).
 - **Timebase cache**: `MDSplusBackend` caches computed segment/timebase-index
-  mappings per node (`segmentIdxMap`, `mdsplus_backend.h:283`), populated by
-  `getSegmentIdxFromSliceIdx` (`mdsplus_backend.cpp:3221`) and reused by every
+  mappings per node (`segmentIdxMap`, `mdsplus_backend.h`), populated by
+  `getSegmentIdxFromSliceIdx` and reused by every
   subsequent `getApdSliceAt` call (e.g. both lookups a single `LINEAR_INTERP`
   struct-aware read needs). Every touch site shows it is invalidated
   unconditionally (a whole-map clear, not scoped to the written node) at the
-  *start* of every write dispatch (`writeData`, `mdsplus_backend.cpp:4577`;
-  `beginWriteArraystruct`, `mdsplus_backend.cpp:4634`) and again at the *end*
-  of an AOS write (`mdsplus_backend.cpp:5342`) and at `deleteData`
-  (`mdsplus_backend.cpp:2141`) — so no write path through the C ABI can leave
+  *start* of every write dispatch (`writeData`;
+  `beginWriteArraystruct`) and again at the *end*
+  of an AOS write and at `deleteData`
+  — so no write path through the C ABI can leave
   a stale segment map for a later read. Confirmed by warming the cache with a
   slice-interpolated read, forcing an intervening write (an unrelated GLOBAL
   scalar write, then a SLICE_OP append growing the very AOS whose segment map
@@ -565,9 +563,9 @@ divergence notes above and in `test_mdsplus_real_paths.cpp`'s header.
 | ↳ a dim=0 scalar `al_write_data` inside a SLICE_OP action segfaults MDSplus (`size[0]` dereferenced unconditionally against a `nullptr` size) | `MdsplusSliceWriteKnownDefects.DISABLED_ScalarWriteWithinSliceActionSucceeds` + tripwire `MdsplusSliceWriteKnownDefectsDeath.ScalarWriteWithinSliceActionCurrentlyCrashes` | **xfail** |
 | Timebase/segment-index cache survives an intervening invalidating write without staleness or corruption | `MdsplusTimebaseCache.SurvivesInterveningWritesWithoutStaleness` | covered |
 
-### Version-drift check (issue #16)
+### Version-drift check
 
-`al_begin_dataentry_action` (`src/al_lowlevel.cpp:868-883`) compares
+`al_begin_dataentry_action` (`src/al_lowlevel.cpp`) compares
 `backend->getVersion(NULL)` (the compiled backend's own version) against
 `backend->getVersion(pctx)` (the version stored in the pulse being opened) on
 `OPEN_PULSE`/`FORCE_OPEN_PULSE` and throws `LOWLEVEL_ERR` on a mismatch. For
