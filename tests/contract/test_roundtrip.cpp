@@ -1,11 +1,11 @@
 // Round-trip contract tests — the scaffold-slice behavior proof.
 //
-// TEST_STRATEGY.md §4 step 1: one write->read round trip on an on-disk backend
+// One write->read round trip on an on-disk backend
 // (HDF5) *and* an in-RAM backend (Memory), proving the machine end-to-end
 // before the matrix is broadened. Oracle = round-trip self-consistency
-// (read-back equals write), which needs zero DD artifacts (decision D5).
+// (read-back equals write), which needs zero DD artifacts.
 //
-// This is intended-contract territory (decision D2): the ABI genuinely stores
+// This is intended-contract territory: the ABI genuinely stores
 // and returns what it was given, so we assert it directly. The suffix on each
 // ctest name is the backend label (HDF5 / Memory).
 

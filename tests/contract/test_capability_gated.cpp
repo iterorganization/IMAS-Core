@@ -1,20 +1,21 @@
-// Capability-gated operation contract tests (issue #6 / TEST_STRATEGY.md §4 step 4).
+// Capability-gated operation contract tests.
 //
 // Some operations are only meaningful on backends that advertise the matching
-// Cluster-E capability (FUNCTIONALITY_INVENTORY.md — supportsTimeDataInterpolation
-// / supportsTimeRangeOperation). Per decision D4 each such op is tested two ways:
+// backend capability (supportsTimeDataInterpolation / supportsTimeRangeOperation).
+// Each such op is tested two ways:
 //   * POSITIVE where the backend supports it — the op runs and, wherever there is
 //     an oracle, its returned data is asserted exactly (not merely code==0).
 //   * PAIRED-NEGATIVE where it does not — the op must produce the *documented
 //     refusal* (a specific al_status_t error code), never a crash or a silent
 //     success. This puts the capability matrix itself under test at the C ABI
-//     boundary (decision D1: we cannot link the C++ Backend flags directly, so we
-//     assert their only ABI-observable consequence).
+//     boundary (the suite binds only the C ABI and cannot link the C++
+//     Backend flags directly, so we assert their only ABI-observable
+//     consequence).
 //
 // The support columns below were established empirically against the current
 // library (each value has a verified round trip), because two of them contradict
-// the issue's stated assumptions and must follow D2 ("assert the real contract,
-// tag defects as xfail — never freeze folklore"):
+// common assumptions, and the rule is to assert the real contract, tag defects
+// as xfail, never freeze folklore:
 //
 //   op / backend        HDF5   Memory   ASCII   Flexbuffers
 //   slice   (R/W)         y       y*       n         n
@@ -24,13 +25,13 @@
 //   * Memory genuinely supports slice storage + closest/previous/linear slice
 //     reads (src/memory_backend.cpp has full SLICE_OP handling); it is NOT a
 //     paired-negative for slice, even though supportsTimeRangeOperation()==false.
-//     What Memory lacks is time-RANGE operations, gated separately at
-//     src/al_lowlevel.cpp:1053.
+//     What Memory lacks is time-RANGE operations, gated separately in
+//     al_plugin_begin_timerange_action.
 //
-// Refusal codes are the documented, stable part of the contract (D4 "specific
-// error code"):
+// Refusal codes are the documented, stable part of the contract (a specific
+// error code):
 //   * timerange on an unsupporting backend  -> LOWLEVEL_ERR
-//     (src/al_lowlevel.cpp:1053-1055, ALLowlevelException)
+//     (al_plugin_begin_timerange_action throws ALLowlevelException)
 //   * slice / list_filled_paths unsupported -> BACKEND_ERR
 //     (backend beginAction / list_filled_paths throw ALBackendException)
 
@@ -62,7 +63,7 @@ constexpr double kT0 = 1.0, kT1 = 2.0;
 constexpr double kV0 = 10.0, kV1 = 20.0;
 
 // ---------------------------------------------------------------------------
-// Backend capability descriptor for the always-on tier (decision D4).
+// Backend capability descriptor for the always-on tier.
 // ---------------------------------------------------------------------------
 struct CapBackend {
     int         id;
@@ -149,7 +150,7 @@ protected:
 
 // --- timerange: positive on HDF5, paired-negative (LOWLEVEL_ERR) elsewhere ---
 // Directly asserts supportsTimeRangeOperation() through its sole ABI
-// manifestation (the guard at src/al_lowlevel.cpp:1053).
+// manifestation (the guard in al_plugin_begin_timerange_action).
 TEST_P(CapabilityMatrix, TimeRangeReadPositiveOrRefused) {
     const CapBackend b = GetParam();
     int pctx = -1;
@@ -174,7 +175,7 @@ TEST_P(CapabilityMatrix, TimeRangeReadPositiveOrRefused) {
     } else {
         EXPECT_NE(s.code, 0) << "unsupporting backend must refuse timerange";
         EXPECT_EQ(s.code, LOWLEVEL_ERR)
-            << "documented refusal is LOWLEVEL_ERR (al_lowlevel.cpp:1053)";
+            << "documented refusal is LOWLEVEL_ERR";
     }
     al_close_pulse(pctx, CLOSE_PULSE);
 }
@@ -203,7 +204,7 @@ TEST_P(CapabilityMatrix, SliceReadPositiveOrRefused) {
 }
 
 // --- slice WRITE (append via UNDEFINED_TIME): accepted iff the backend slices --
-// The issue calls out append/replace via UNDEFINED_TIME specifically; this pins
+// Append/replace via UNDEFINED_TIME is the slice-write use case; this pins
 // that begin-slice-for-write is accepted where supported and refused where not.
 TEST_P(CapabilityMatrix, SliceWriteBeginPositiveOrRefused) {
     const CapBackend b = GetParam();
@@ -234,7 +235,7 @@ TEST_P(CapabilityMatrix, ListFilledPathsPositiveOrRefused) {
     if (b.listpaths) {
         AL_EXPECT_OK(s);
         ASSERT_GE(n, 0);
-        // The caller owns the list and every string (al_lowlevel.h:499).
+        // The caller owns the list and every string (al_list_filled_paths doc).
         std::set<std::string> got;
         for (int i = 0; i < n; ++i) {
             got.insert(paths[i]);
@@ -263,7 +264,7 @@ INSTANTIATE_TEST_SUITE_P(
 // HDF5-only positive detail: slice interpolation modes + timerange resampling.
 // ===========================================================================
 // These carry the real interpolation oracle (CLOSEST / PREVIOUS / LINEAR and the
-// with/without-dtime timerange forms the issue enumerates). They run only on the
+// with/without-dtime timerange forms). They run only on the
 // one always-on backend that supports interpolation; the paired-negative half is
 // already covered by CapabilityMatrix above.
 class Hdf5TimeDependent : public ::testing::Test {
@@ -338,7 +339,7 @@ TEST_F(Hdf5TimeDependent, TimeRangeReadWithResampling) {
 }
 
 // A slice READ with UNDEFINED_INTERP is a documented refusal (an interp mode is
-// required for reads). Pins the CONTEXT_ERR contract (src/al_context.cpp:347).
+// required for reads). Pins the CONTEXT_ERR contract (OperationContext ctor).
 TEST_F(Hdf5TimeDependent, SliceReadWithoutInterpModeIsRejected) {
     int op = -1;
     al_status_t s = al_begin_slice_action(pctx_, kIds, READ_OP, 1.5, UNDEFINED_INTERP, &op);
@@ -347,17 +348,17 @@ TEST_F(Hdf5TimeDependent, SliceReadWithoutInterpModeIsRejected) {
 }
 
 // ===========================================================================
-// Slice append via UNDEFINED_TIME — KNOWN DEFECT (decision D2).
+// Slice append via UNDEFINED_TIME — KNOWN DEFECT.
 // ===========================================================================
-// The issue calls for slice "append/replace via UNDEFINED_TIME". A correct
+// Slices are appended or replaced via UNDEFINED_TIME. A correct
 // slicing backend must let repeated WRITE+UNDEFINED_TIME slices *accumulate*
 // (the header documents UNDEFINED_TIME as "append a slice"). Empirically, in
 // this build each append overwrites the previous — only the last-written slice
 // survives — regardless of UNDEFINED_TIME vs a concrete time, or where
-// homogeneous_time is written. Per D2 the correct contract is asserted (as an
+// homogeneous_time is written. The correct contract is asserted (as an
 // expected-fail), never frozen as folklore; a current-behavior tripwire pins
 // today's overwrite so the xfail can't rot. Write-lifecycle ownership is
-// issue #3; the slice *contract* is pinned here.
+// covered by the round-trip matrix; the slice *contract* is pinned here.
 class Hdf5SliceAppend : public ::testing::Test {
 protected:
     al_contract::TempBase base_;

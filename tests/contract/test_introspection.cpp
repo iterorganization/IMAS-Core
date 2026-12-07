@@ -1,14 +1,12 @@
 // Introspection / diagnostics contract tests — the thin unit tier.
 //
-// TEST_STRATEGY.md §4 step 3 + issue #5: the pure-lookup surface of the C ABI
-// (FUNCTIONALITY_INVENTORY.md "Cluster 4 — Introspection / diagnostics",
-// lines 434-459). These four functions take no context and touch no backend,
-// so they are the genuinely-unit part of a C-ABI-only layer (decision D6) and
-// need zero DD artifacts (decision D5).
+// The pure-lookup surface of the C ABI (introspection / diagnostics). These
+// four functions take no context and touch no backend, so they are the
+// genuinely-unit part of a C-ABI-only layer and need zero DD artifacts.
 //
-// Every assertion here is *intended contract* (decision D2), asserted
-// directly — including the silent "" for unmapped ids, which the inventory
-// documents as deliberate (al_const.cpp:4-11), not a defect. Nothing in this
+// Every assertion here is *intended contract*, asserted directly — including
+// the silent "" for unmapped ids, which const2str returns on purpose
+// (src/al_const.cpp), not a defect. Nothing in this
 // file is expected-fail; the crash-class defects live in test_known_defects.cpp.
 
 #include <al_const.h>
@@ -58,7 +56,7 @@ TEST(Introspection, Const2StrMapsKnownConstantsToTheirNames) {
 }
 
 // Unmapped id: an out-of-range value is not in constmap, so the documented
-// contract is a silent empty string (NOT NULL, NOT an error). al_const.cpp:7-8.
+// contract is a silent empty string (NOT NULL, NOT an error), see const2str.
 TEST(Introspection, Const2StrReturnsEmptyForUnmappedId) {
     const char* got = const2str(999999);
     ASSERT_NE(got, nullptr) << "unmapped id must yield \"\", never NULL";
@@ -66,17 +64,14 @@ TEST(Introspection, Const2StrReturnsEmptyForUnmappedId) {
 }
 
 // Known map-coverage gaps, asserted as the *intended* silent-"" contract:
-// FUNCTIONALITY_INVENTORY.md:75-79 & 451-454 record that TIMERANGE_OP and
-// FLEXBUFFERS_BACKEND are defined constants deliberately absent from
+// TIMERANGE_OP and FLEXBUFFERS_BACKEND are defined constants deliberately absent from
 // alconst::constmap, so const2str returns "" for them rather than erroring.
 // This pins that documented quirk so a future map change is a visible event.
 TEST(Introspection, Const2StrReturnsEmptyForDefinedButUnmappedConstants) {
     EXPECT_STREQ(const2str(TIMERANGE_OP), "")
-        << "TIMERANGE_OP is a defined constant absent from constmap "
-           "(FUNCTIONALITY_INVENTORY.md:451-454)";
+        << "TIMERANGE_OP is a defined constant absent from constmap";
     EXPECT_STREQ(const2str(FLEXBUFFERS_BACKEND), "")
-        << "FLEXBUFFERS_BACKEND is a defined constant absent from constmap "
-           "(FUNCTIONALITY_INVENTORY.md:75-79)";
+        << "FLEXBUFFERS_BACKEND is a defined constant absent from constmap";
 }
 
 // ---------------------------------------------------------------------------
@@ -162,7 +157,7 @@ TEST(Introspection, GetALVersionIsDottedNumeric) {
 // getDDVersion — the deprecated sentinel (intended contract).
 // ---------------------------------------------------------------------------
 
-// CLAUDE.md + include/al_defs.h.in:57 deliberately set DD_VERSION to
+// CLAUDE.md + include/al_defs.h.in deliberately set DD_VERSION to
 // "!!DEPRECATED!!"; python/tests/test_imasdef.py::test_DD_version asserts the
 // same at the binding layer. The core carries no compile-time DD coupling, so
 // the C ABI must surface this sentinel verbatim — not real version info.

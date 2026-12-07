@@ -1,5 +1,5 @@
 // Minimal in-repo plugin, built as a loadable `<name>_plugin.so` for the
-// plugin-lifecycle contract tests (issue #7, TEST_STRATEGY.md step 5).
+// plugin-lifecycle contract tests.
 //
 // This is the *fixture/harness* half of the suite (the only place classic
 // red-green applies): a real, deterministic plugin the C ABI can actually
@@ -11,7 +11,7 @@
 // access_layer_base_plugin + provenance_plugin_feature + readback_plugin_feature)
 // so `create()` returns a fully-concrete object, and exports the C
 // `create()`/`destroy()` factory symbols the framework resolves via `dlsym`
-// (src/al_lowlevel.cpp:360-377). It links no libal symbols — every plugin base
+// (LLplugin::registerPlugin). It links no libal symbols — every plugin base
 // class is header-only — so the module is self-contained and needs no rpath.
 //
 // setParameter appends a machine-readable line to the file named by the
@@ -83,8 +83,8 @@ public:
     // --- readback_plugin_feature -------------------------------------------
     // By default this plugin declares no readback capability for any path
     // (every getReadback* below returns ""), matching the plugin-lifecycle
-    // tests (issue #7). AL_CONTRACT_PLUGIN_READBACK_PATH opts a single field
-    // path in, for the readback-binding contract test (issue #8): when set
+    // tests. AL_CONTRACT_PLUGIN_READBACK_PATH opts a single field
+    // path in, for the readback-binding contract test: when set
     // and equal to `path`, the plugin declares itself as its own readback
     // provider for that path, self-consistent with its own provenance (so
     // AccessLayerPluginManager::bind_readback_plugins' version check passes).

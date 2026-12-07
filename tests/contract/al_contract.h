@@ -1,13 +1,13 @@
 // Contract-test harness for the public C ABI (include/al_lowlevel.h).
 //
-// This header is the fixture/generator layer of the Task-2 contract suite
-// (see TEST_STRATEGY.md). It exists to make the *machine* — temp pulse dirs,
+// This header is the fixture/generator layer of the contract suite.
+// It exists to make the *machine* — temp pulse dirs,
 // URI construction, data-entry lifecycle, and typed round-trip helpers —
 // trivial and reusable, so the tests themselves read as behavior assertions
 // against the ABI rather than boilerplate.
 //
 // Everything here binds only to the `extern "C"` surface (al_lowlevel.h +
-// al_const.h), per decision D1: no C++ internals, no Python bindings.
+// al_const.h): no C++ internals, no Python bindings.
 
 #ifndef AL_CONTRACT_H
 #define AL_CONTRACT_H
@@ -137,11 +137,11 @@ private:
 // itself produces for a given backend id — we don't hand-format schemes.
 //
 // Exception: the always-on FLEXBUFFERS backend. al_build_uri_from_legacy_parameters
-// -> getURIBackend (src/al_context.cpp:280) has no FLEXBUFFERS_BACKEND case and
+// -> DataEntryContext::getURIBackend (src/al_context.cpp) has no FLEXBUFFERS_BACKEND case and
 // throws "not yet implemented", even though the *parse* side accepts the
-// "flexbuffers" scheme (al_context.cpp:214). So for that one backend we build
+// "flexbuffers" scheme (DataEntryContext::setBackendID). So for that one backend we build
 // the same legacy query URI directly — mirroring the exact format
-// build_uri_from_legacy_parameters emits (al_context.cpp:252), including its
+// build_uri_from_legacy_parameters emits, including its
 // version[0] single-char quirk — so the storage round trip is still exercised.
 // The builder gap itself is a genuine defect, tracked separately as a
 // known-defect test (see test_known_defects.cpp); it is NOT papered over here.
@@ -202,10 +202,10 @@ inline al_status_t read_char_array(int ctx, const char* field,
 }
 
 // ===========================================================================
-// Synthetic-data generator + generic typed round-trip (issue #3).
+// Synthetic-data generator + generic typed round-trip.
 // ===========================================================================
 // The bulk of the storage contract is proven by *round-trip self-consistency*
-// over synthetic opaque data (decision D5): write a deterministic buffer, read
+// over synthetic opaque data: write a deterministic buffer, read
 // it back, assert byte-for-byte equality. It needs zero DD artifacts, which is
 // itself the proof of the version-free property. This block generalizes the
 // two hand-written scalar/char helpers above to the whole
@@ -235,9 +235,10 @@ struct DType<std::complex<double>> {
     static constexpr const char* name  = "COMPLEX";
 };
 
-// The core's "this value means absent" sentinels (src/al_lowlevel.cpp:41-44).
+// The core's "this value means absent" sentinels (Lowlevel::EMPTY_INT,
+// EMPTY_DOUBLE, EMPTY_COMPLEX in src/al_lowlevel.cpp).
 // A *scalar* write whose value equals its sentinel is silently dropped by
-// Lowlevel::data_has_non_zero_shape (al_lowlevel.cpp:759) — the generator must
+// Lowlevel::data_has_non_zero_shape — the generator must
 // never emit one, or the round trip would compare against a default-filled
 // read and give a false failure. (Arrays are gated on shape, not value, so
 // element values there are unrestricted; we stay clear for all ranks anyway.)
