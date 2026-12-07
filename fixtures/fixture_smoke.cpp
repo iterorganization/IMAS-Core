@@ -1,9 +1,9 @@
-// Throwaway proof (issue #51 acceptance criterion 3): a minimal translation
+// Throwaway proof: a minimal translation
 // unit living outside tests/ that includes equilibrium_seed.h, builds, and
 // exercises it against a real backend through the public C ABI only -- no
-// GoogleTest, no AL_BUILD_TESTS. Demonstrates that the fixture extracted by
-// this issue is genuinely linkable from a target like the future
-// benchmarks/ tree (PRD #50), not just from tests/contract/.
+// GoogleTest, no AL_BUILD_TESTS. Demonstrates that the shared fixture is
+// genuinely linkable from a target like a future benchmarks/ tree, not just
+// from tests/contract/.
 //
 // Uses the always-on, zero-I/O Memory backend so this needs no on-disk setup
 // and no optional backend enabled.

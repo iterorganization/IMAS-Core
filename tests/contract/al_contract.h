@@ -347,7 +347,7 @@ inline al_status_t read_char_array(int ctx, const char* field,
 // datatype × shape space.
 //
 // DType/write_data/read_data/element_count (the subset equilibrium_seed.h also
-// needs) live in al_contract_abi.h (issue #51), included above, so a build
+// needs) live in al_contract_abi.h, included above, so a build
 // target outside tests/contract/ can link them without GoogleTest. The
 // synthetic-buffer generator and its shape helper, used exclusively by this
 // suite's own matrix tests, stay here.

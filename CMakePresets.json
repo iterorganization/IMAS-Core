@@ -17,7 +17,7 @@
     {
       "name": "tests-debug",
       "displayName": "Test build (Debug)",
-      "description": "Debug leg of contract-tests.yml: the dlopen-failure plugin pin is build-mode dependent (issue #32), so CI runs both modes.",
+      "description": "Debug leg of contract-tests.yml: the dlopen-failure plugin pin is build-mode dependent, so CI runs both modes.",
       "inherits": "tests",
       "binaryDir": "${sourceDir}/build-debug",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
@@ -25,7 +25,7 @@
     {
       "name": "sanitize",
       "displayName": "Sanitized test build (ASan/UBSan)",
-      "description": "AL_CONTRACT_SANITIZE=ON instruments libal and contract_tests (TEST_STRATEGY.md D7). Mirrors sanitizers.yml. Never combine with a wheel build: the bindings would link a sanitized libal without the ASan runtime.",
+      "description": "AL_CONTRACT_SANITIZE=ON instruments libal and contract_tests. Mirrors sanitizers.yml. Never combine with a wheel build: the bindings would link a sanitized libal without the ASan runtime.",
       "inherits": "tests",
       "binaryDir": "${sourceDir}/build-san",
       "cacheVariables": { "AL_CONTRACT_SANITIZE": "ON" }
@@ -83,7 +83,7 @@
     },
     {
       "name": "tests-debug",
-      "displayName": "Everything, Debug build (issue #32 leg)",
+      "displayName": "Everything, Debug build",
       "configurePreset": "tests-debug",
       "inherits": "tests"
     },
