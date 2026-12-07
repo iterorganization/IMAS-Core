@@ -56,7 +56,7 @@ constexpr const char* kIds = "magnetics";
 // AOS-size lookup (ascii_backend.cpp:656-682) depends on that same sequential
 // position via `getline`, so it always finds nothing. See AosKnownDefects
 // below for the paired DISABLED_/tripwire.
-// MDSplus is a Divergence, not a defect (issue #14): unlike every other
+// MDSplus is a Divergence, not a defect: unlike every other
 // backend here, it resolves paths against a real DD-baked model tree, so
 // this fixture's synthetic field names ("elements"/"val", "outer"/"inner")
 // have no corresponding node. Confirmed empirically: al_begin_arraystruct_action
@@ -65,7 +65,7 @@ constexpr const char* kIds = "magnetics";
 // "%TREE-W-NNF, Node Not Found". Real DD-conformant AOS paths (e.g.
 // equilibrium/time_slice/global_quantities/ip) round-trip through this exact
 // same begin/write/iterate/end sequence without error — this is a structural
-// requirement of MDSplus's storage model (issue #12 Q2), not a bug, so it is
+// requirement of MDSplus's storage model, not a bug, so it is
 // not paired with a DISABLED_/tripwire like KnownDefect. See TRACEABILITY.md
 // Part 4.
 enum class AosExpect { RoundTrip, Refused, KnownDefect, Divergence };
@@ -115,7 +115,7 @@ TEST_P(AosMatrix, TopLevelWriteIterateRead) {
     }
     if (b.expect == AosExpect::Divergence) {
         GTEST_SKIP() << b.name << " requires real DD-conformant AOS paths "
-                        "(issue #12 Q2) -- this fixture's synthetic field "
+                        "-- this fixture's synthetic field "
                         "names are refused, not a defect. See "
                         "TRACEABILITY.md Part 4.";
     }
@@ -173,7 +173,7 @@ TEST_P(AosMatrix, NestedWriteIterateRead) {
     }
     if (b.expect == AosExpect::Divergence) {
         GTEST_SKIP() << b.name << " requires real DD-conformant AOS paths "
-                        "(issue #12 Q2) -- this fixture's synthetic field "
+                        "-- this fixture's synthetic field "
                         "names are refused, not a defect. See "
                         "TRACEABILITY.md Part 4.";
     }
@@ -690,18 +690,18 @@ TEST_F(DeleteKnownDefects, AsciiDeleteIsCurrentlyANoOp) {
 // "<ids>/<N>" to produce the on-disk stem "<ids><N>" its own directory scan
 // expects. Memory and Flexbuffers throw unconditionally (not implemented).
 //
-// MDSplus (issue #14) implements it for real too, resolved empirically as a
+// MDSplus implements it for real too, resolved empirically as a
 // THIRD convention: occurrence N must be passed as "<ids>/<N>", same slash
-// form as ASCII (mdsconvertPath's SEPARATORS, src/mdsplus/mdsplus_backend.cpp:25,
+// form as ASCII (mdsconvertPath's SEPARATORS, in mdsplus_backend.cpp,
 // tokenizes on '/' and turns "equilibrium/2" into the real child node
 // "EQUILIBRIUM:2" the baked model already contains -- occurrence subnodes are
 // pre-baked structural slots, not dynamically created). get_occurrences
-// (src/mdsplus/mdsplus_backend.cpp:4887-4954) walks ids_node's numeric-named
+// (MDSplusBackend::get_occurrences) walks ids_node's numeric-named
 // children and reports an occurrence "filled" iff its
 // ids_properties/homogeneous_time has nonzero length, so the write below must
 // set homogeneous_time, not just the scalar. list_filled_paths is NOT
 // real on MDSplus -- it throws unconditionally
-// (src/mdsplus/mdsplus_backend.cpp:4956-4958, "not implemented in the MDSplus
+// (MDSplusBackend::list_filled_paths, "not implemented in the MDSplus
 // Backend"), confirmed via CapabilityMatrix below.
 TEST(Occurrences, Hdf5ListsWrittenOccurrences) {
     al_contract::TempBase base;
@@ -816,7 +816,7 @@ TEST(Occurrences, MdsplusListsWrittenOccurrences) {
     ASSERT_EQ(n, 2);
     EXPECT_EQ(occ[0], 0);
     EXPECT_EQ(occ[1], 2);
-    free(occ);  // malloc'd (src/mdsplus/mdsplus_backend.cpp:4949) -> free() is correct.
+    free(occ);  // malloc'd (MDSplusBackend::get_occurrences) -> free() is correct.
 
     al_close_pulse(pctx, CLOSE_PULSE);
 }

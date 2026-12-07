@@ -1,10 +1,9 @@
-// MDSplus real-DD-path datatype x rank breadth (issue #15, TRACEABILITY.md
-// Part 4).
+// MDSplus real-DD-path datatype x rank breadth (TRACEABILITY.md Part 4).
 //
 // RoundTripMatrix (test_roundtrip_matrix.cpp) sweeps
 //     {CHAR, INTEGER, DOUBLE, COMPLEX} x rank {scalar .. MAXDIM}
 // against SYNTHETIC opaque paths on the always-on backend tier -- a shape
-// MDSplus cannot join (issue #12 Q2/Q5, confirmed by the AosMatrix/
+// MDSplus cannot join (confirmed by the AosMatrix/
 // EquilibriumSeedMatrix divergence rows in test_structured_data.cpp): it
 // resolves every path against a real, DD-4.1.1-baked model tree, so a made-up
 // field name throws "%TREE-W-NNF, Node Not Found". This file is
@@ -35,18 +34,18 @@
 //                     Divergence note names
 //                     equilibrium/time_slice/global_quantities/ip as the
 //                     proof); a single element is written and read back, so
-//                     AOS *breadth* itself stays AosMatrix/#14's job.
+//                     AOS *breadth* itself stays AosMatrix's job.
 //   * terminal-gap -- the DD contains no field of that (type, rank) at any
 //                     nesting depth; the test itself GTEST_SKIP()s with the
 //                     empirical reason, so the cell is visibly accounted for
 //                     rather than silently absent from the matrix.
 //
-// Oracle: per-backend write->read self-consistency (issue #12 Q2), the same
+// Oracle: per-backend write->read self-consistency, the same
 // al_contract::synth_value/synth_buffer/shape_for_rank generator
 // RoundTripMatrix uses -- only the field *path* is real; the *content* stays
 // opaque synthetic data clear of the write-path "absent" sentinels
 // (al_contract.h). This stays a storage-shape probe, not a DD-semantics test
-// (decision D1: the core attaches no DD semantics to any path).
+// (the core attaches no DD semantics to any path).
 #ifdef AL_CONTRACT_HAVE_MDSPLUS
 
 #include "al_contract.h"

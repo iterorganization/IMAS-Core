@@ -81,7 +81,7 @@ add_dependencies(contract_tests al)
 target_compile_features(contract_tests PRIVATE cxx_std_17)
 
 ########################################################################################################################
-# MDSplus build gate (issue #13 / TEST_STRATEGY.md D4 "compile-guarded tier").
+# MDSplus build gate (compile-guarded tier).
 #
 # test_mdsplus.cpp wraps its whole body in #ifdef AL_CONTRACT_HAVE_MDSPLUS, so
 # it compiles out to nothing when the backend is off — a developer without

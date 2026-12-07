@@ -88,16 +88,16 @@ const CapBackend kBackends[] = {
     {FLEXBUFFERS_BACKEND, "Flexbuffers", /*on_disk=*/true,
      /*slice=*/false, /*timerange=*/false, /*listpaths=*/false},
 #ifdef AL_CONTRACT_HAVE_MDSPLUS
-    // Confirmed empirically (issue #14): seed_signal's fields ("ip" as a
+    // Confirmed empirically: seed_signal's fields ("ip" as a
     // top-level dynamic leaf of "magnetics", timebase "time") are real DD
     // paths, so this fixture is fully applicable, unlike AosMatrix/
     // EquilibriumSeedMatrix above. supportsTimeDataInterpolation() is
-    // unconditionally true (src/mdsplus/mdsplus_backend.h:255-257) and slice
+    // unconditionally true (mdsplus_backend.h) and slice
     // read genuinely round-trips (CLOSEST/read gave back the written value).
     // supportsTimeRangeOperation() is unconditionally false
-    // (src/mdsplus/mdsplus_backend.cpp:5444-5446) -> LOWLEVEL_ERR, matching
+    // (MDSplusBackend::supportsTimeRangeOperation) -> LOWLEVEL_ERR, matching
     // the always-on non-HDF5 backends. list_filled_paths throws
-    // unconditionally (src/mdsplus/mdsplus_backend.cpp:4956-4958) -> BACKEND_ERR.
+    // unconditionally (MDSplusBackend::list_filled_paths) -> BACKEND_ERR.
     {MDSPLUS_BACKEND, "Mdsplus", /*on_disk=*/true, /*slice=*/true,
      /*timerange=*/false, /*listpaths=*/false},
 #endif
