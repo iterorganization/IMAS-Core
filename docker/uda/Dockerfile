@@ -1,4 +1,4 @@
-# UDA characterization environment (issue #23, feasibility spike for #21).
+# UDA characterization environment.
 #
 # aarch64 (native on Apple Silicon / GitHub arm64 runners) image standing up the
 # pinned UDA reference stack for the contract suite's UDA tier. Mirrors the
@@ -89,7 +89,7 @@ RUN python3 -m venv /opt/ddvenv \
 ENV IDSDEF_PATH="/opt/IDSDef.xml"
 
 # --- A second, older DD version for the unique-surface "wrong-version DD"
-# characterization (issue #26, test_uda_unique_surface.cpp) -- a real,
+# characterization (test_uda_unique_surface.cpp) -- a real,
 # pre-3-to-4-cliff IDSDef.xml, so the client can genuinely load a schema that
 # disagrees with the reference stack's own DD 4.1.1, exposed as
 # IDSDEF_PATH_OLDER. Not the default $IDSDEF_PATH (that stays DD 4.1.1 for

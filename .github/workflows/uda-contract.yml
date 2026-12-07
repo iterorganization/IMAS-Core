@@ -1,10 +1,10 @@
 name: UDA contract suite (non-blocking)
 
-# Issue #29 (parent #21): a dedicated, informational CI leg for the UDA tier
+# A dedicated, informational CI leg for the UDA tier
 # (tests/contract/test_uda*.cpp, TRACEABILITY.md Part 5), mirroring the
 # mdsplus-contract leg (mdsplus-contract.yml) and its rationale: UDA is one of
-# the two DD-coupled backends (CLAUDE.md), and lands as a non-blocking leg only
-# now that issue #28 has triaged the whole baseline to terminal statuses, so
+# the two DD-coupled backends, and lands as a non-blocking leg only
+# now that the whole baseline is triaged to terminal statuses, so
 # this leg is green (modulo pinned defects) from its first run and there is
 # never a red informational leg to maintain.
 #

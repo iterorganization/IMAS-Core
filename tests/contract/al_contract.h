@@ -88,7 +88,7 @@ inline constexpr const char* kUnregisteredPluginName =
   } while (0)
 
 // ---------------------------------------------------------------------------
-// UDA runtime skip (TEST_STRATEGY.md D4, PRD #21 user story 16): the UDA tier
+// UDA runtime skip: the UDA tier
 // is a *client* to a remote UDA reference stack (docker/uda/). When that stack
 // is not standing behind the client the tests skip, never fail -- an ordinary
 // local build (no server) and always-on CI legs are unaffected. The gate checks
@@ -156,13 +156,13 @@ inline bool uda_reference_server_reachable(const char* host, const char* port) {
     if (!uda_host || !*uda_host) {                                         \
       GTEST_SKIP() << "UDA_HOST is unset -- UDA characterization tests "    \
                       "are skipped, not failed: no reference stack is "     \
-                      "reachable (TEST_STRATEGY.md D4, docker/uda/).";      \
+                      "reachable (see docker/uda/).";                       \
     }                                                                      \
     if (!::al_contract::uda_reference_server_reachable(uda_host, uda_port)) { \
       GTEST_SKIP() << "UDA reference server at " << uda_host << ':'          \
                    << uda_port << " is unreachable -- UDA characterization " \
                                   "tests are skipped, not failed "           \
-                                  "(TEST_STRATEGY.md D4, docker/uda/).";     \
+                                  "(see docker/uda/).";                      \
     }                                                                      \
   } while (0)
 

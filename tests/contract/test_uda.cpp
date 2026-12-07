@@ -1,13 +1,13 @@
-// UDA smoke round trip (issue #23, feasibility spike / tracer bullet for #21).
+// UDA smoke round trip (feasibility spike / tracer bullet for the UDA tier).
 //
 // Proves the whole UDA characterization machine end-to-end before any
-// behavioral breadth is attempted (the PRD's subtask-1 gate): one equilibrium
+// behavioral breadth is attempted (the tier's first gate): one equilibrium
 // scalar, seeded through the plain HDF5 backend, reads back byte-identical
 // through the UDA backend in *remote mode* -- i.e. across the wire, through a
 // real UDA server running the `IMAS` server plugin (linked against a server-side
 // IMAS-Core), addressed by the public C ABI. This is the UDA analogue of
 // test_mdsplus.cpp's tracer bullet, but read-only: UDA has no remote write path
-// (PRD Solution), so parity arrives via a seed-then-reopen fixture rather than a
+// (by design), so parity arrives via a seed-then-reopen fixture rather than a
 // write->read round trip. Seeding via HDF5 is fixture setup -- it plays the role
 // the baked model tree plays for MDSplus; the subject under test is always the
 // IMAS-Core UDA client.
@@ -19,7 +19,7 @@
 // Build-gated by AL_CONTRACT_HAVE_UDA (defined in CMakeLists.txt only when a UDA
 // backend is built -- AL_BACKEND_UDA or AL_BACKEND_UDAFAT) so the file compiles
 // out entirely otherwise; runtime-skipped (GTEST_SKIP()) when UDA_HOST is unset,
-// per TEST_STRATEGY D4 -- absent/skipped, never failed.
+// so an absent server is skipped, never failed.
 //
 // Remoteness assumption: run.sh does not set IMAS_LOCAL_HOSTS, so the
 // imas://localhost/uda authority is NOT short-circuited to a local backend by
@@ -110,7 +110,7 @@ TEST_F(UdaSmokeRoundTrip, ScalarSeededViaHdf5ReadsBackThroughUda) {
 }
 
 // -----------------------------------------------------------------------------
-// Read-only parity fixture (issue #24, TRACEABILITY.md Part 5 row 2).
+// Read-only parity fixture (TRACEABILITY.md Part 5 row 2).
 //
 // Broadens the tracer bullet above from one scalar to the full equilibrium-seed
 // composite shape (scalar + timebase-carrying 2-D array + constraints AOS,

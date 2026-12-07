@@ -1,5 +1,4 @@
-// UDA real-DD-path datatype x rank breadth (issue #25, TRACEABILITY.md Part 5,
-// acceptance criterion 1/2).
+// UDA real-DD-path datatype x rank breadth (TRACEABILITY.md Part 5).
 //
 // This is the UDA analogue of test_mdsplus_real_paths.cpp (issue #15): the
 // same curated real-DD-4.1.1 path set, reused as-is (identical kPathSpecs
@@ -9,7 +8,7 @@
 // tree; UDA: the DD XML walked at runtime, src/uda/uda_xml.cpp find_node()).
 // See test_mdsplus_real_paths.cpp's header for the curation method.
 //
-// Shape adaptation for UDA (PRD #21 / issue #24): UDA has no remote write, so
+// Shape adaptation for UDA (see test_uda.cpp): UDA has no remote write, so
 // each cell is seed(HDF5)-then-reopen(UDA) instead of MDSplus's direct
 // write->read against its own backend --
 //   * seed: FORCE_CREATE_PULSE via the plain HDF5 backend, write

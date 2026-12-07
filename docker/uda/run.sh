@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # docker/uda/run.sh — assemble the UDA reference stack against the mounted
-# workspace and drive the UDA contract tier (issue #23, PRD #21).
+# workspace and drive the UDA contract tier.
 #
 # The image (docker/uda/Dockerfile) ships the pinned, source-independent layers:
 # UDA server 2.9.3, the UDA-Plugins 1.8.0 source, IDSDef.xml (DD 4.1.1), xinetd.
@@ -11,7 +11,7 @@
 #      backends, from /workspace;
 #   2. build + install + register the `IMAS` server plugin against *that*
 #      IMAS-Core (al-core.pc) — asserting it is NOT the mapping-only NO_IMAS
-#      degradation the PRD forbids;
+#      degradation, which would not exercise IMAS-Core;
 #   3. start the UDA server (xinetd fronts uda_server on TCP 56565);
 #   4. run the UDA contract suite (`ctest -L uda`).
 #
@@ -43,14 +43,14 @@ pkg-config --exists al-core \
 echo "==> [2/4] Building + registering the IMAS server plugin against IMAS-Core"
 # Configure output is captured so we can prove IMAS was found (not NO_IMAS): the
 # plugin's source/imas/CMakeLists.txt prints 'IMAS not found - building for
-# MAPPING only' and appends -DNO_IMAS when al-core is absent. The PRD forbids
-# that degradation, so we treat it as a hard failure.
+# MAPPING only' and appends -DNO_IMAS when al-core is absent. That build would
+# not exercise IMAS-Core, so we treat it as a hard failure.
 cfg_log=$(mktemp)
 cmake -S "${PLUGINS_SRC}" -B "${PLUGINS_SRC}/build" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="${PREFIX}" \
   -DBUILD_PLUGINS="imas" 2>&1 | tee "${cfg_log}"
 if grep -qi "building for MAPPING only" "${cfg_log}"; then
-  echo "FATAL: IMAS plugin configured as NO_IMAS (mapping-only) — not acceptable (PRD #21)."
+  echo "FATAL: IMAS plugin configured as NO_IMAS (mapping-only) — not acceptable."
   exit 1
 fi
 cmake --build "${PLUGINS_SRC}/build" -j"$(nproc)"
