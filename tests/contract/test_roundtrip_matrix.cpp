@@ -1,23 +1,23 @@
-// Synthetic write->read round-trip matrix (issue #3).
+// Synthetic write->read round-trip matrix.
 //
-// TEST_STRATEGY.md §4 step 2: the bulk of the storage contract. One round-trip
-// test is value-parametrized over the always-on backend tier (decision D4)
+// The bulk of the storage contract. One round-trip
+// test is value-parametrized over the always-on backend tier
 //     {HDF5, Memory, ASCII, Flexbuffers} x {CHAR, INTEGER, DOUBLE, COMPLEX}
 //     x {scalar, 1-D, ... 7-D}
-// (D4's columns x D5's synthetic data). Each cell is its own ctest entry, so
+// (backend columns x synthetic data). Each cell is its own ctest entry, so
 // one failing datatype/shape/backend is pinpointed by name.
 //
-// Oracle = round-trip self-consistency (decision D5): the ABI is handed a
+// Oracle = round-trip self-consistency: the ABI is handed a
 // deterministic synthetic buffer and must return exactly those bytes with the
 // shape it was given. No Data Dictionary artifacts are required — itself the
 // standing proof of the version-free storage property the migration protects.
 //
-// Not every (backend, datatype, shape) cell is a plain round trip. Following
-// decision D2 (assert the intended contract; never freeze a bug) and D4
-// (capability-gating with paired negatives), each cell is classified once:
+// Not every (backend, datatype, shape) cell is a plain round trip. We assert
+// the intended contract (never freeze a bug) and gate on capability with
+// paired negatives, so each cell is classified once:
 //   * RoundTrip   - the backend stores and returns the data; assert equality.
 //   * Refused     - the backend documents the operation as unsupported and must
-//                   refuse it; assert the refusal (D4's paired-negative). Two
+//                   refuse it; assert the refusal (paired-negative). Two
 //                   cases: CHAR > 2D on the tensorizing/text backends (IMAS
 //                   models CHAR as string / array-of-strings), and every cell
 //                   of Flexbuffers, which is a serializer, not a pulse store —
@@ -25,14 +25,14 @@
 //                   :358) and never persists (:148). Its full serialize ->
 //                   deserialize round trip needs the HLI "<buffer>" protocol and
 //                   belongs to the serialize seam; here it is the must-refuse
-//                   column D4 prescribes.
+//                   column.
 //   * KnownDefect - the backend crashes or corrupts on a shape it ought to
 //                   handle; the cell is skipped here and the *correct* contract
 //                   is asserted (expected-fail) in the RoundTripKnownDefects.*
 //                   tests below, so a fix flips them to pass.
 //
-// Per D2, the FUNCTIONALITY_INVENTORY / issue citation for every DISABLED_
-// expected-fail below lives in TRACEABILITY.md (xfail bookkeeping table).
+// Every DISABLED_ expected-fail below is paired with a current-behavior
+// tripwire and listed in TRACEABILITY.md (xfail bookkeeping table).
 
 #include "al_contract.h"
 
@@ -53,7 +53,7 @@ namespace {
 // DD semantics to it (DD paths are opaque strings through the whole C ABI).
 constexpr const char* kIds = "magnetics";
 
-// The always-on backend tier (decision D4). MDSplus/UDA are compile-guarded and
+// The always-on backend tier. MDSplus/UDA are compile-guarded and
 // covered elsewhere; they are deliberately absent here, not failing.
 const BackendCase kBackends[] = {
     {HDF5_BACKEND, "HDF5", /*on_disk=*/true},
@@ -157,7 +157,7 @@ void write_field(int pulse_ctx, const std::string& field,
 }
 
 // Read one field back and assert it equals what was written, byte-for-byte
-// (the round-trip oracle, decision D5): same shape, same count, same values.
+// (the round-trip oracle): same shape, same count, same values.
 template <class T>
 void read_field_and_expect(int pulse_ctx, const std::string& field, int rank,
                            const std::vector<int>& shape,
@@ -196,7 +196,7 @@ void run_round_trip(const BackendCase& backend, const al_contract::TempBase& bas
     EXPECT_EQ(al_close_pulse(pulse_ctx, CLOSE_PULSE).code, 0);
 }
 
-// Paired-negative (decision D4): the operation is documented-unsupported, so
+// Paired-negative: the operation is documented-unsupported, so
 // the round-trip attempt must be refused. The refusal may surface on write
 // (ASCII CHAR>2D) or on read (HDF5 CHAR>2D dimension mismatch; Flexbuffers read-
 // while-serializing), so we accept either.
@@ -301,7 +301,7 @@ INSTANTIATE_TEST_SUITE_P(
     });
 
 // ===========================================================================
-// Known defects surfaced by the matrix above (decision D2).
+// Known defects surfaced by the matrix above.
 // ===========================================================================
 // The correct contract is asserted and marked expected-fail (DISABLED_ + a
 // paired death test for the crash, mirroring test_known_defects.cpp). The day a
@@ -395,7 +395,7 @@ TEST(RoundTripKnownDefects, DISABLED_AsciiComplexMaxdimRoundTrips) {
 
 // Current-behavior tripwires for the ASCII rank-7 defects, so the DISABLED_
 // correct-contract tests above can't rot. INTEGER reliably aborts the process
-// (a plain death test). DOUBLE and COMPLEX overrun the heap (issue #9): most
+// (a plain death test). DOUBLE and COMPLEX overrun the heap: most
 // runs complete the op and return corrupted bytes, but the overrun is UB and
 // intermittently faults instead (observed: occasional SIGBUS on macOS). Each
 // of those tripwires therefore runs the round trip in a death-test child that
@@ -446,7 +446,7 @@ TEST(RoundTripKnownDefectsDeath, AsciiComplexMaxdimCurrentlyCorrupts) {
 }
 
 // --- al_build_uri_from_legacy_parameters can't address FLEXBUFFERS ----------
-// getURIBackend (src/al_context.cpp:280) has no FLEXBUFFERS_BACKEND case and
+// DataEntryContext::getURIBackend has no FLEXBUFFERS_BACKEND case and
 // throws, even though the parse side accepts the "flexbuffers" scheme — so the
 // always-on serializer backend has no legacy-URI builder (the matrix works
 // around it by hand-building the URI, see al_contract.h::build_uri). Correct
@@ -458,7 +458,7 @@ TEST(RoundTripKnownDefects, DISABLED_BuildUriSupportsFlexbuffers) {
         "", &uri);
     EXPECT_EQ(s.code, 0)
         << "al_build_uri_from_legacy_parameters should support the always-on "
-           "FLEXBUFFERS backend (getURIBackend, src/al_context.cpp:280)";
+           "FLEXBUFFERS backend (DataEntryContext::getURIBackend)";
     free(uri);
 }
 

@@ -1,4 +1,4 @@
-// Pulse-lifecycle detail contract tests (issue #4 / TEST_STRATEGY.md §4 step 2).
+// Pulse-lifecycle detail contract tests.
 //
 // The scaffold and matrix suites only ever drive FORCE_CREATE_PULSE + CLOSE_PULSE
 // (TRACEABILITY.md marks the other modes / al_context_info / al_get_backendID as
@@ -7,8 +7,9 @@
 // real null-deref defect on the wrong context type), and al_close_pulse's
 // CLOSE_PULSE vs ERASE_PULSE distinction.
 //
-// Per D2, the FUNCTIONALITY_INVENTORY / issue citation for every DISABLED_
-// expected-fail below lives in TRACEABILITY.md (xfail bookkeeping table).
+// Each genuine defect gets a DISABLED_ test of the correct behavior plus a
+// tripwire on the current one; every pair is listed in TRACEABILITY.md (xfail
+// bookkeeping table).
 //
 // Flexbuffers is excluded from the mode-matrix and erase tests: it is a pure
 // in-process serialize/deserialize buffer with no persistent pulse state, so it
@@ -70,7 +71,7 @@ protected:
 
     // precreate_tree=false leaves nothing on disk at all — the genuinely
     // "absent" case. ASCII's OPEN_PULSE only checks that the *directory*
-    // exists (ascii_backend.cpp:123-127), never that a pulse was actually
+    // exists (AsciiBackend::openPulse), never that a pulse was actually
     // created there, so pre-creating the legacy tree (as every other test in
     // this fixture does, matching al_contract::TempBase's own documented
     // purpose "for FORCE_CREATE_PULSE") would make OPEN_PULSE spuriously
@@ -172,13 +173,13 @@ TEST(ModeKnownDefects, AsciiCreatePulseCurrentlyOverwritesSilently) {
         << "AsciiBackend::openPulse now guards CREATE_PULSE against an "
            "existing pulse — enable "
            "ModeKnownDefects.DISABLED_AsciiCreatePulseFailsWhenAlreadyExists "
-           "(ascii_backend.cpp:107-157 has no existence check for CREATE_PULSE)";
+           "(AsciiBackend::openPulse has no existence check for CREATE_PULSE)";
     if (s.code == 0) al_close_pulse(pctx2, CLOSE_PULSE);
 }
 
 // ===========================================================================
 // al_context_info: format per context type, NULL-context special case,
-// malloc ownership (src/al_lowlevel.cpp:828-832 -> free() is correct).
+// malloc ownership (al_context_info mallocs the string -> free() is correct).
 // ===========================================================================
 class ContextInfo : public ::testing::Test {
 protected:
@@ -256,9 +257,9 @@ TEST_F(ContextInfo, ArraystructContextDescribesPathAndIndex) {
 }
 
 // ===========================================================================
-// al_build_uri_from_legacy_parameters: caller frees `*uri` (malloc-based,
-// src/al_context.cpp:241-261 `malloc`+`memcpy`+NUL) — issue #8 ownership
-// sweep. al_contract::build_uri already frees it on every call across this
+// al_build_uri_from_legacy_parameters: caller frees `*uri` (`malloc`+`memcpy`+NUL
+// in DataEntryContext::build_uri_from_legacy_parameters).
+// al_contract::build_uri already frees it on every call across this
 // whole suite; this test pins the ownership contract explicitly by calling
 // the raw ABI function directly instead of through that helper, mirroring
 // ContextInfo's explicit-free style above.

@@ -1,19 +1,17 @@
-// Deterministic single-version equilibrium-seed generator (issue #4).
+// Deterministic single-version equilibrium-seed generator.
 //
-// TEST_STRATEGY.md decision D5: "one realistic single-version equilibrium
-// seed — a curated subset (scalar, a profiles_1d array with a timebase, a
-// constraints AOS) from a deterministic in-repo generator (generator + hash,
-// not committed blobs) — to exercise real AOS/timebase/HDF5-tensorization
-// shapes." This header IS the generator: no binary fixture is checked in, the
+// One realistic single-version equilibrium seed: a curated subset (scalar, a
+// profiles_1d array with a timebase, a constraints AOS) from a deterministic
+// in-repo generator (generator + hash, not committed blobs), to exercise real
+// AOS/timebase/HDF5-tensorization shapes. This header IS the generator: no binary fixture is checked in, the
 // shape is produced by code, and the round-trip oracle is a content hash
 // rather than a byte-for-byte vector compare (the synthetic-matrix machinery
 // in al_contract.h already covers exhaustive byte-exact round trips; this
 // seed's job is a *realistic composite shape*, not another datatype sweep).
 //
 // The three pieces mirror a real equilibrium IDS closely enough to exercise
-// each shape class the migration cares about (NORTH_STAR.md's equilibrium
-// pilot), while staying opaque strings through the C ABI (decision D1: the
-// core attaches no DD semantics to any of these paths):
+// each shape class an HLI writes, while staying opaque strings through the
+// C ABI (the core attaches no DD semantics to any of these paths):
 //   - a scalar                      -> "vacuum_toroidal_field/r0"
 //   - a timebase-carrying 2-D array -> "time" (1-D) + "profiles_1d/psi"
 //     (2-D: [time][radial], tensorized on HDF5 the same way a real
@@ -74,7 +72,7 @@ inline double constraint_measured(int i) { return 100.0 + 2.0 * i; }
 inline double constraint_weight(int i) { return 0.5 + 0.1 * i; }
 
 // --- FNV-1a over the seed's full content, in a fixed field order -----------
-// A hash, not a byte-exact compare, is the oracle here (decision D5): it lets
+// A hash, not a byte-exact compare, is the oracle here: it lets
 // the read-back side recompute over whatever shapes it actually observed
 // (see verify_and_hash below) without re-deriving a parallel comparison
 // structure for every field.
