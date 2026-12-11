@@ -1,16 +1,14 @@
-// UDA-unique surface (issues #26 + #27, TRACEABILITY.md Part 5): the whole of
+// UDA-unique surface (TRACEABILITY.md Part 5): the whole of
 // UDA's unique surface -- cache modes, runtime DD loading, datapath,
-// capability negotiation (#26, areas 1-6), plus fetch mode and the
-// write/delete pins (#27, areas 7-10):
+// capability negotiation (areas 1-6), plus fetch mode and the
+// write/delete pins (areas 7-10):
 //   1. URI option surface (plugin, init_args, dd_version, cache_mode invalid
 //      value, verbose, host/port).
 //   2. Cache-mode invisibility (none/ids/struct identical reads; top-level
 //      struct-mode data-loss defect; cache cleared on close).
 //   3. Runtime DD loading (IDSDef.xml present / absent / wrong-version).
 //   4. datapath partial-get via cache_mode=ids -- the only living use of
-//      al_begin_global_action's datapath argument anywhere in the codebase
-//      (CLAUDE.md's stale "no backend uses it" claim, corrected alongside
-//      this test).
+//      al_begin_global_action's datapath argument anywhere in the codebase.
 //   5. Version-drift check inertness (UDABackend::getVersion is a
 //      placeholder on both sides of al_lowlevel.cpp's comparison).
 //   6. Server-version-gated supportsTimeRangeOperation() (> 1.4.0).
@@ -22,7 +20,7 @@
 //   10. Remote-mode write and delete pinned unsupported (no writeData /
 //       deleteData handler on the reference server plugin).
 //
-// Same seed(HDF5)-then-reopen(UDA) shape as the rest of the tier (issue #24):
+// Same seed(HDF5)-then-reopen(UDA) shape as the rest of the tier:
 // the plain HDF5 backend seeds a pulse dir, the UDA backend in remote mode
 // reopens the identical path and the test asserts what comes back through the
 // public C ABI. Real DD-4.1.1 paths only (UDA validates every path against
@@ -95,8 +93,8 @@ protected:
     }
 
     // Mirrors UDABackend::fetch_files' default cache-directory formula
-    // (src/uda/uda_backend.cpp:427-429) exactly, so tests can assert the
-    // fetch-mode cache landed where the spike (#23) characterized without a
+    // exactly, so tests can assert the
+    // fetch-mode cache landed where the spike characterized without a
     // seam into backend internals: cache_path = $TMPDIR/uda-cache-of-$USER
     // (or $TMPDIR/uda-cache if $USER is unset) joined with remote_path's
     // relative_path() (an absolute path's relative_path() strips the leading
@@ -145,7 +143,7 @@ protected:
 // ===========================================================================
 
 // cache_mode: any value outside {none, ids, struct} throws immediately, purely
-// client-side (UDABackend::process_options, src/uda/uda_backend.cpp:298-308)
+// client-side (UDABackend::process_options)
 // -- no network round trip is needed to observe this, but the fixture's skip
 // discipline is kept uniform with the rest of the tier regardless.
 TEST_F(UdaUniqueSurfaceTest, InvalidCacheModeThrows) {
@@ -221,7 +219,7 @@ TEST_F(UdaUniqueSurfaceTest, PluginOptionNamingUnregisteredPluginFailsAtOpen) {
 }
 
 // init_args: passed through to "<plugin>::init(<args>)" with ';' rewritten to
-// ',' (UDABackend::openPulse, src/uda/uda_backend.cpp:487-493). The reference
+// ',' (UDABackend::openPulse). The reference
 // IMAS server plugin's init() (imas_plugin.cpp: `plugin.init(plugin_interface)`
 // inside handle_request, called unconditionally before dispatch) takes no
 // arguments from the request at all -- it only tracks a per-connection _init
@@ -250,7 +248,7 @@ TEST_F(UdaUniqueSurfaceTest, InitArgsAcceptedAndIgnoredByReferencePlugin) {
 }
 
 // dd_version: an explicit override is forwarded verbatim as a query param on
-// every directive the client builds (e.g. src/uda/uda_backend.cpp:657-658),
+// every directive the client builds (e.g. UDABackend::readData),
 // but no backend on either side of the wire (client schema resolution is
 // driven purely by the file loaded at $IDSDEF_PATH; the server's HDF5 backend
 // is DD-agnostic) ever inspects that forwarded string. An arbitrary override
@@ -308,7 +306,7 @@ TEST_F(UdaUniqueSurfaceTest, WrongPortFailsToConnectDistinctlyFromRequestFailure
 // struct pre-fetches each struct_array's leaves at its own
 // begin_arraystruct_action. A field covered by all three (a static,
 // non-dynamic leaf nested one level inside a struct_array, so struct mode's
-// own population point is reached) does return the exact same value. The D2
+// own population point is reached) does return the exact same value. The test
 // pair below pins the defect for a top-level field that struct mode currently
 // drops instead.
 TEST_F(UdaUniqueSurfaceTest, CacheModeNoneIdsStructAgreeForAosCoveredField) {
@@ -369,17 +367,17 @@ TEST_F(UdaUniqueSurfaceTest, CacheModeNoneIdsStructAgreeForAosCoveredField) {
 // NEW DEFECT (xfail): cache-mode invisibility currently does not extend to a
 // top-level field under struct mode. The mode's implementation only populates
 // its cache inside beginArraystructAction:
-// UDABackend::beginAction only populates the cache for cache_mode=ids
-// (src/uda/uda_backend.cpp:1016); struct mode populates lazily, per
+// UDABackend::beginAction only populates the cache for cache_mode=ids;
+// struct mode populates lazily, per
 // struct_array, only inside beginArraystructAction (cache_.count(path) miss ->
-// populate_cache(ids, path, ...) scoped to that one struct_array's subtree,
-// uda_backend.cpp:927-934). A plain top-level field that is never inside any
+// populate_cache(ids, path, ...) scoped to that one struct_array's subtree).
+// A plain top-level field that is never inside any
 // struct_array the caller enters is therefore never populated under struct
 // mode, and readData's fallthrough (`cache_.count(path)` miss, not one of the
 // two homogeneous-time/version preconditions, cache_mode_ != None ->
-// `return 0`, uda_backend.cpp:724-726) reports it as the ordinary absent-leaf
+// `return 0`) reports it as the ordinary absent-leaf
 // contract. That loses a genuinely written physics value based solely on the
-// cache-mode selection, violating issue #26's requirement that none/ids/
+// cache-mode selection, violating the expectation that none/ids/
 // struct return identical data.
 
 // CORRECT-CONTRACT, expected-fail (DISABLED_): struct mode must return the
@@ -449,14 +447,14 @@ TEST_F(UdaUniqueSurfaceTest,
 // IMAS::close(uri='imas:hdf5?dd_version=4.1.1&path=P') use the identical
 // key. But two of the *read*-triggering directive builders don't follow that
 // convention: UDABackend::readData's cache_mode=None branch
-// (uda_backend.cpp:654-659) and UDABackend::populate_cache
-// (uda_backend.cpp:807-812, used by cache_mode=ids and struct alike) each
+// and UDABackend::populate_cache
+// (used by cache_mode=ids and struct alike) each
 // build their own `IMAS::get(uri=...)` directive from the SAME query object
 // but only ever remove "backend" -- never cache_mode/verbose -- so their
 // `uri=` differs from the one `open`/`close` agreed on (confirmed via the
 // verbose trace: `get(uri='imas:hdf5?...&cache_mode=none')` vs.
 // `open(uri='imas:hdf5?...')`, no cache_mode at all). By contrast
-// beginArraystructAction's own None-mode branch (uda_backend.cpp:954-961)
+// beginArraystructAction's own None-mode branch
 // does strip both, matching open/close -- so this is specifically a
 // readData/populate_cache inconsistency, not a blanket "every get() path"
 // one. The reference `IMAS` server plugin's own `get()` handler
@@ -478,7 +476,7 @@ TEST_F(UdaUniqueSurfaceTest,
 // bug), so this is not a cache_mode=ids-specific finding despite living in
 // the cache-mode area -- it's the actual mechanism behind the "cache cleared
 // on close" question this area set out to characterize: the RAM cache_ *is*
-// cleared (UDABackend::closePulse, uda_backend.cpp:554), but a server-side
+// cleared (UDABackend::closePulse), but a server-side
 // resource opened on the read path outlives it regardless.
 // ===========================================================================
 
@@ -642,7 +640,7 @@ TEST_F(UdaUniqueSurfaceTest, DdAbsentFileMissingAtIdsDefPathFailsWithClearMessag
 // inertness below -- distinct mechanism (a schema file walked at runtime vs.
 // a placeholder getVersion()), same practical consequence: nothing here would
 // catch a genuine cross-version drift for a path that happens to be
-// structurally stable, exactly the class of risk NORTH_STAR.md flags for the
+// structurally stable, exactly the class of risk that matters most for the
 // COCOS-sign-flip-bearing paths that are *not* stable across versions (a
 // mismatch there would corrupt values silently rather than erroring, since
 // this mechanism checks path existence only, never semantic version
@@ -715,14 +713,12 @@ TEST_F(UdaUniqueSurfaceTest,
 // ===========================================================================
 // Area 4: datapath partial-get via cache_mode=ids.
 //
-// The only living use of al_begin_global_action's datapath argument
-// (FUNCTIONALITY_INVENTORY.md's Cluster 2 entry, CLAUDE.md, both already
-// correct on this point -- this test is the evidence that claim cites).
-// UDABackend::beginAction (src/uda/uda_backend.cpp:1016-1032) uses
+// The only living use of al_begin_global_action's datapath argument.
+// UDABackend::beginAction uses
 // getDatapath() to scope populate_cache()'s subtree fetch: with
 // cache_mode=ids and a non-empty datapath, only paths under
 // "<ids>/<datapath>" are pre-fetched into the RAM cache. readData
-// (src/uda/uda_backend.cpp:601-727) falls through to `return 0` (reported
+// falls through to `return 0` (reported
 // through the C ABI as the ordinary "absent leaf" contract, matching
 // UdaBreadthTest.ReadOfUnwrittenLeafOnSeededIdsReturnsHdf5AbsentSentinel) for
 // any field neither found in the cache nor one of the two homogeneous-
@@ -801,15 +797,15 @@ TEST_F(UdaUniqueSurfaceTest, DatapathScopesCachePopulationFieldOutsideScopeReads
 // ===========================================================================
 // Area 5: version-drift check inertness.
 //
-// al_begin_dataentry_action (src/al_lowlevel.cpp:868-883) compares
+// al_begin_dataentry_action (src/al_lowlevel.cpp) compares
 // backend->getVersion(NULL) (the "compiled" version) against
 // backend->getVersion(pctx) (the "stored pulse" version) on
 // OPEN_PULSE/FORCE_OPEN_PULSE, throwing on a mismatch -- the same mechanism
 // MDSplus's version-drift row (TRACEABILITY.md Part 4, test_mdsplus_
 // version_drift.cpp) exercises with a genuine mismatch. For UDA
-// (src/uda/uda_backend.cpp:277-290) both sides are placeholders:
+// (UDABackend::getVersion) both sides are placeholders:
 // getVersion(NULL) returns the compiled {UDA_BACKEND_VERSION_MAJOR,
-// UDA_BACKEND_VERSION_MINOR} = {0, 0} (uda_backend.h:37-38); getVersion(pctx)
+// UDA_BACKEND_VERSION_MINOR} = {0, 0} (uda_backend.h); getVersion(pctx)
 // with a non-null ctx always returns {0, 0} too ("temporary placeholder",
 // never reads anything from the actual remote pulse). The comparison
 // ((ver.first!=sver.first)||(ver.second<sver.second)) is therefore always
@@ -856,14 +852,14 @@ TEST_F(UdaUniqueSurfaceTest,
 // Area 6: server-version-gated supportsTimeRangeOperation().
 //
 // UDABackend::supportsTimeRangeOperation() delegates to
-// supportsTimeDataInterpolation() (uda_backend.h:194-196), which issues
+// supportsTimeDataInterpolation() (uda_backend.h), which issues
 // "<plugin>::version()" to the server and returns `version > "1.4.0"_v`
-// (src/uda/uda_backend.cpp:1189-1223, semver.hpp) -- the only capability flag
+// (uda_backend.cpp, semver.hpp) -- the only capability flag
 // in the codebase gated on a remote party's reported version rather than a
 // compile-time constant. Against this reference stack the plugin reports
 // 1.8.0 (docker/uda/README.md), so the capability is granted: an
 // al_begin_timerange_action call must pass al_lowlevel.cpp's capability gate
-// (src/al_lowlevel.cpp:1053, "Selected backend does not support time range
+// (src/al_lowlevel.cpp, "Selected backend does not support time range
 // operations.") rather than being refused outright. This is deliberately
 // scoped to the *capability* boundary only -- the subsequent read on this
 // same call already has its own pinned defect
@@ -920,14 +916,14 @@ TEST_F(UdaUniqueSurfaceTest, TimeRangeCapabilityGrantedByReferenceServerVersion1
 // Area 7: fetch mode -- download, local-backend handoff, cache reuse.
 //
 // UDABackend::UDABackend calls fetch_files(uri) unconditionally when
-// fetch=1/true (src/uda/uda_backend.cpp:272-274), which lists the remote
+// fetch=1/true, which lists the remote
 // pulse's files via "<plugin>::listFiles(...)" (dispatched to the reference
 // server's BYTES plugin -- built and registered by ukaea/uda's own
 // source/plugins/CMakeLists.txt by default, confirmed present in
-// udaPlugins.conf on this reference image; the fetch-mode subtask's own
+// udaPlugins.conf on this reference image; fetch mode's own
 // server-side dependency, distinct from the IMAS plugin every other test in
 // this tier uses), then for backend=hdf5 downloads only "master.h5" via
-// "BYTES::read(...)" (fetch_files(backend), uda_backend.cpp:391-393). Once
+// "BYTES::read(...)" (fetch_files(backend)). Once
 // access_local_ is set, every subsequent Backend virtual (openPulse,
 // readData, writeData, deleteData, closePulse, ...) delegates straight to a
 // freshly constructed local backend pointed at the downloaded copy -- so a
@@ -960,7 +956,7 @@ TEST_F(UdaUniqueSurfaceTest, FetchModeDownloadsHandsOffToLocalBackendAndReusesCa
         << "first fetch-mode open must report a genuine download; captured: "
         << captured;
     ASSERT_TRUE(std::filesystem::exists(cache_dir))
-        << "the cache directory must be created at the location #23's spike "
+        << "the cache directory must be created at the location the spike "
            "characterized (local_cache override or "
            "$TMPDIR/uda-cache-of-$USER/<remote_path>): " << cache_dir;
     ASSERT_TRUE(std::filesystem::exists(std::filesystem::path{cache_dir} / "master.h5"))
@@ -1012,15 +1008,15 @@ TEST_F(UdaUniqueSurfaceTest, FetchModeDownloadsHandsOffToLocalBackendAndReusesCa
 
 // ===========================================================================
 // Area 8: fetch mode -- the local_cache URI option overrides the default
-// cache-directory naming (fetch_files(const uri::Uri&), uda_backend.cpp:414,
-// 428). Distinct from area 7: this characterizes the override itself, not
+// cache-directory naming (fetch_files(const uri::Uri&)).
+// Distinct from area 7: this characterizes the override itself, not
 // the default-naming/reuse behavior.
 // ===========================================================================
 TEST_F(UdaUniqueSurfaceTest, FetchModeLocalCacheOptionOverridesDefaultCacheDir) {
     const std::string pulse_dir = seed_scalar(fresh_pulse_dir(), /*r0=*/6.2);
     const std::string explicit_cache_root = base_.str() + "/explicit-cache";
     // local_cache replaces only the cache *root*: fetch_files still joins it
-    // with remote_path_.relative_path() (uda_backend.cpp:428-429), so the
+    // with remote_path_.relative_path(), so the
     // download still lands nested under the given root, not at its top level.
     const std::string expected_cache_dir =
         (std::filesystem::path{explicit_cache_root} /
@@ -1059,7 +1055,7 @@ TEST_F(UdaUniqueSurfaceTest, FetchModeLocalCacheOptionOverridesDefaultCacheDir) 
 // Area 9: the stale-cache / write-divergence pin -- the trap an HLI
 // implementer could hit. UDABackend::writeData delegates straight to the
 // local backend
-// once access_local_ is set (uda_backend.cpp:1107-1109): there is no upload
+// once access_local_ is set: there is no upload
 // path back to the server at all. Combined with download_file's
 // early-exists-return (area 7/8), a fetch-mode write "succeeds" but only ever
 // lands on the local cache copy; because that copy is never re-downloaded,
@@ -1070,7 +1066,7 @@ TEST_F(UdaUniqueSurfaceTest, FetchModeLocalCacheOptionOverridesDefaultCacheDir) 
 // Writes a real DD-4.1.1 leaf ("code/output_flag") that was never seeded, not
 // the already-seeded scalar: HDF5Writer::write_ND_Data unconditionally calls
 // HDF5DataSetHandler::create for any dataset not already tracked in this
-// session's `opened_data_sets` map (hdf5_writer.cpp:417-423, no H5Lexists
+// session's `opened_data_sets` map (no H5Lexists
 // check against the file) -- so a WRITE_OP that overwrites data seeded in a
 // *prior* session hits "Unable to create HDF5 dataset" (H5Dcreate2 fails on
 // an already-linked name). That is a genuine, separate HDF5-backend
@@ -1153,19 +1149,19 @@ TEST_F(UdaUniqueSurfaceTest, FetchModeWriteDivergesFromServerAndStalePersistsAcr
 // ===========================================================================
 // Area 10: remote write and delete pinned unsupported. Remote mode is
 // read-only by construction: the reference server plugin dispatches no
-// writeData/deleteData handler at all -- issue #23's spike confirmed this by
+// writeData/deleteData handler at all -- the UDA spike confirmed this by
 // issuing the exact directives via uda_cli, both returning "[handle_request]:
 // Unknown function requested!". But the two C-ABI entry points surface that
 // dispatch failure very differently, a divergence only visible by driving the
 // actual client library calls (not the spike's uda_cli probing of the raw
 // directive):
-//   - UDABackend::deleteData (uda_backend.cpp:1159-1186) issues
+//   - UDABackend::deleteData issues
 //     "IMAS::deleteData(...)" via uda::Client::get(), whose error-checking
 //     path does surface the server's dispatch failure -- caught as a
 //     uda::UDAException, re-thrown as an ALException, reaching al_delete_data
 //     as a non-zero al_status_t carrying that exact text. This is the
 //     intended, correctly-refused contract -- covered, not a defect.
-//   - UDABackend::writeData (uda_backend.cpp:1104-1157) issues
+//   - UDABackend::writeData issues
 //     "IMAS::writeData(...)" via uda::Client::put() instead, which never
 //     throws on an in-band server dispatch failure (only on transport-level
 //     faults) -- so writeData returns normally and al_write_data reports

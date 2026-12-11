@@ -110,7 +110,7 @@ if(AL_BACKEND_MDSPLUS)
 endif()
 
 ########################################################################################################################
-# UDA build gate (issue #23 / PRD #21, TEST_STRATEGY.md D4 "compile-guarded tier").
+# UDA build gate (compile-guarded tier).
 #
 # Same shape as the MDSplus gate above: test_uda.cpp wraps its whole body in
 # #ifdef AL_CONTRACT_HAVE_UDA, so it compiles out to nothing when neither UDA

@@ -93,10 +93,10 @@ unchanged). Issue #8 (`6-ownership-sweep.md`) closed every remaining row:
 
 | Capability | Inventory ref | Unit | Integ. | Test(s) — and residual | Status |
 |---|---|:--:|:--:|---|---|
-| `al_begin_dataentry_action` opens a data entry from a URI | :90-107 | ✓ (Memory) | ✓ (HDF5, ASCII) | `FORCE_CREATE_PULSE` asserted OK in every suite. `OPEN_PULSE` fails when absent / `FORCE_OPEN_PULSE` creates when absent / `OPEN_PULSE` succeeds once present / `CREATE_PULSE` refuses an existing pulse (HDF5, Memory): `Backends/DataEntryModes.*`. MDSplus: joined too — see Part 4. UDA: all four modes now have the same lifecycle verdict (`UdaBreadthTest.{OpenPulse*,ForceOpenPulse*,CreatePulse*,ForceCreatePulse*}`) — see Part 5 | covered |
+| `al_begin_dataentry_action` opens a data entry from a URI | `al_lowlevel.h` | ✓ (Memory) | ✓ (HDF5, ASCII) | `FORCE_CREATE_PULSE` asserted OK in every suite. `OPEN_PULSE` fails when absent / `FORCE_OPEN_PULSE` creates when absent / `OPEN_PULSE` succeeds once present / `CREATE_PULSE` refuses an existing pulse (HDF5, Memory): `Backends/DataEntryModes.*`. MDSplus: joined too — see Part 4. UDA: all four modes now have the same lifecycle verdict (`UdaBreadthTest.{OpenPulse*,ForceOpenPulse*,CreatePulse*,ForceCreatePulse*}`) — see Part 5 | covered |
 | ↳ ASCII's `CREATE_PULSE` has no existence guard — **silently overwrites/truncates an existing pulse** instead of refusing it | :90-107; src/ascii_backend.cpp:107-157 | ✓ | — | `ModeKnownDefects.DISABLED_AsciiCreatePulseFailsWhenAlreadyExists` + tripwire `ModeKnownDefects.AsciiCreatePulseCurrentlyOverwritesSilently` | **xfail** |
-| `al_close_pulse` closes (`CLOSE_PULSE`) / erases (`ERASE_PULSE`) | :109-116 | ✓ (Memory) | ✓ (HDF5, ASCII) | `CLOSE_PULSE` asserted `code==0` in every suite. UDA: `CLOSE_PULSE` retains an openable remote pulse; read-bearing sessions separately leak a server-side handle through a URI mismatch — see Part 5 | covered (indirect) |
-| ↳ `ERASE_PULSE` is not implemented by any always-on backend — **behaves identically to `CLOSE_PULSE`** (none of HDF5/ASCII/Memory's `closePulse` reference their `mode` parameter); a later plain `OPEN_PULSE` on the "erased" pulse still succeeds | :109-116; src/hdf5/{hdf5_reader,hdf5_writer}.cpp closePulse, src/ascii_backend.cpp:165-169, src/memory_backend.h:505-509 | ✓ (Memory) | ✓ (HDF5, ASCII) | `ErasePulseKnownDefects.DISABLED_{Hdf5,Ascii,Memory}EraseMakesPulseUnopenable` + tripwires `ErasePulseKnownDefects.{Hdf5,Ascii,Memory}EraseCurrentlyLeavesPulseOpenable`. UDA carries the same defect across the remote boundary: `UdaBreadthTest.DISABLED_ErasePulseMakesRemotePulseUnopenable` + tripwire `UdaBreadthTest.ErasePulseCurrentlyLeavesRemotePulseOpenable` (Part 5) | **xfail** |
+| `al_close_pulse` closes (`CLOSE_PULSE`) / erases (`ERASE_PULSE`) | `al_lowlevel.h` | ✓ (Memory) | ✓ (HDF5, ASCII) | `CLOSE_PULSE` asserted `code==0` in every suite. UDA: `CLOSE_PULSE` retains an openable remote pulse; read-bearing sessions separately leak a server-side handle through a URI mismatch — see Part 5 | covered (indirect) |
+| ↳ `ERASE_PULSE` is not implemented by any always-on backend — **behaves identically to `CLOSE_PULSE`** (none of HDF5/ASCII/Memory's `closePulse` reference their `mode` parameter); a later plain `OPEN_PULSE` on the "erased" pulse still succeeds | `closePulse` in `HDF5Reader`/`HDF5Writer`, `AsciiBackend`, `MemoryBackend` | ✓ (Memory) | ✓ (HDF5, ASCII) | `ErasePulseKnownDefects.DISABLED_{Hdf5,Ascii,Memory}EraseMakesPulseUnopenable` + tripwires `ErasePulseKnownDefects.{Hdf5,Ascii,Memory}EraseCurrentlyLeavesPulseOpenable`. UDA carries the same defect across the remote boundary: `UdaBreadthTest.DISABLED_ErasePulseMakesRemotePulseUnopenable` + tripwire `UdaBreadthTest.ErasePulseCurrentlyLeavesRemotePulseOpenable` (Part 5) | **xfail** |
 | `al_context_info` describes a context (pulse/operation/arraystruct); **caller frees `*info`** (verified `malloc`-based) | :118-126 | ✓ | ✓ | `ContextInfo.{NullContextReturnsLiteralString, PulseContextDescribesItsUri, OperationContextDescribesDataobjectAndAccessmode, ArraystructContextDescribesPathAndIndex}` (frees via `free()`) | covered |
 | `al_get_backendID` returns the active `BACKEND` for a context | :128-135 | — | ✓ | `GetBackendId.ReturnsTheBackendUsedToOpen` (HDF5 only) | covered |
 | ↳ no context-type check — a non-pulse context is `static_cast` (not `dynamic_cast`) to `DataEntryContext*` with no validation, so it **silently "succeeds" with an undefined-behavior value** instead of erroring (confirmed empirically: it does not crash) | :128-135; src/al_lowlevel.cpp al_get_backendID | — | ✓ | `GetBackendIdKnownDefects.DISABLED_WrongContextTypeReturnsError` + tripwire `GetBackendIdKnownDefects.WrongContextTypeCurrentlySucceedsViaUnsafeCast` (HDF5 only) | **xfail** |
@@ -115,25 +115,25 @@ genuine defect (expected-fail).
 
 | Capability | Inventory ref | Unit | Integ. | Test(s) — and residual | Status |
 |---|---|:--:|:--:|---|---|
-| `al_begin_global_action` starts a GLOBAL read/write op | :159-175 | ✓ (Memory) | ✓ (HDF5, ASCII) | Vehicle for every round trip: `RoundTrip.*`, `RoundTripMatrix.*`, `VersionSentinel.*`, `CapabilityMatrix.*` (WRITE_OP + READ_OP). `datapath` partial-get is UDA-only (out of always-on scope). MDSplus joins `CapabilityMatrix` only, not `RoundTripMatrix`/`VersionSentinel` (opaque synthetic paths) — see Part 4. UDA: real-DD-path breadth matrix, cache-mode/`datapath` unique surface — see Part 5 | covered |
-| `al_begin_slice_action` starts a time-slice op (READ interp; WRITE append via `UNDEFINED_TIME`) | :177-194 | ✓ (Memory) | ✓ (HDF5) | HDF5·Memory positive / ASCII·Flexbuffers refused `BACKEND_ERR`: `CapabilityMatrix.SliceReadPositiveOrRefused`, `CapabilityMatrix.SliceWriteBeginPositiveOrRefused`. Interp modes + missing-interp refusal (`CONTEXT_ERR`): `Hdf5TimeDependent.SliceInterpolationModes`, `Hdf5TimeDependent.SliceReadWithoutInterpModeIsRejected`. MDSplus: see Part 4 (real interpolation round trip, plus struct-aware slice interpolation as a unique surface). UDA: `CLOSEST_INTERP` on a real DD dynamic leaf round-trips correctly in remote mode — see Part 5 | covered |
+| `al_begin_global_action` starts a GLOBAL read/write op | `al_lowlevel.h` | ✓ (Memory) | ✓ (HDF5, ASCII) | Vehicle for every round trip: `RoundTrip.*`, `RoundTripMatrix.*`, `VersionSentinel.*`, `CapabilityMatrix.*` (WRITE_OP + READ_OP). `datapath` partial-get is UDA-only (out of always-on scope). MDSplus joins `CapabilityMatrix` only, not `RoundTripMatrix`/`VersionSentinel` (opaque synthetic paths) — see Part 4. UDA: real-DD-path breadth matrix, cache-mode/`datapath` unique surface — see Part 5 | covered |
+| `al_begin_slice_action` starts a time-slice op (READ interp; WRITE append via `UNDEFINED_TIME`) | `al_lowlevel.h` | ✓ (Memory) | ✓ (HDF5) | HDF5·Memory positive / ASCII·Flexbuffers refused `BACKEND_ERR`: `CapabilityMatrix.SliceReadPositiveOrRefused`, `CapabilityMatrix.SliceWriteBeginPositiveOrRefused`. Interp modes + missing-interp refusal (`CONTEXT_ERR`): `Hdf5TimeDependent.SliceInterpolationModes`, `Hdf5TimeDependent.SliceReadWithoutInterpModeIsRejected`. MDSplus: see Part 4 (real interpolation round trip, plus struct-aware slice interpolation as a unique surface). UDA: `CLOSEST_INTERP` on a real DD dynamic leaf round-trips correctly in remote mode — see Part 5 | covered |
 | ↳ WRITE append via `UNDEFINED_TIME` must accumulate — **only the last slice persists in this build** | :177-194; al_lowlevel.h:300-316 | — | ✓ | `Hdf5SliceAppend.DISABLED_AppendedSlicesAllPersist` + tripwire `Hdf5SliceAppend.OnlyLastAppendedSlicePersists_CurrentBehavior` | **xfail** |
-| `al_begin_timerange_action` starts a time-range op (with/without resampling `dtime`) | :196-221 | ✓ (Memory) | ✓ (HDF5) | HDF5 positive (no-resample + LINEAR resample): `Hdf5TimeDependent.TimeRangeReadWithoutResampling`, `…WithResampling`; Memory·ASCII·Flexbuffers refused `LOWLEVEL_ERR`: `CapabilityMatrix.TimeRangeReadPositiveOrRefused`. MDSplus: also refused, unconditionally — see Part 4. UDA: capability genuinely granted (server 1.8.0 > 1.4.0) but the read then fails — `OperationContext`'s TIMERANGE_OP ctor never sets base `interpmode` — xfail, see Part 5 | covered |
-| `al_begin_arraystruct_action` starts an AOS op (top-level + nested), write→iterate→read | :223-233 | ✓ (Memory) | ✓ (HDF5) | `Backends/AosMatrix.{TopLevelWriteIterateRead,NestedWriteIterateRead}/{HDF5,Memory}`; Flexbuffers refused (paired-negative, same read-refusal as the round-trip matrix): `…/Flexbuffers`. MDSplus: joined too, but a divergence (synthetic paths) — see Part 4. UDA: traversal mechanism (size + iteration) is covered, but a *dynamic* leaf nested inside a struct_array returns the HDF5 absent-scalar sentinel instead of what was written — xfail, see Part 5 | covered |
+| `al_begin_timerange_action` starts a time-range op (with/without resampling `dtime`) | `al_lowlevel.h` | ✓ (Memory) | ✓ (HDF5) | HDF5 positive (no-resample + LINEAR resample): `Hdf5TimeDependent.TimeRangeReadWithoutResampling`, `…WithResampling`; Memory·ASCII·Flexbuffers refused `LOWLEVEL_ERR`: `CapabilityMatrix.TimeRangeReadPositiveOrRefused`. MDSplus: also refused, unconditionally — see Part 4. UDA: capability genuinely granted (server 1.8.0 > 1.4.0) but the read then fails — `OperationContext`'s TIMERANGE_OP ctor never sets base `interpmode` — xfail, see Part 5 | covered |
+| `al_begin_arraystruct_action` starts an AOS op (top-level + nested), write→iterate→read | `al_lowlevel.h` | ✓ (Memory) | ✓ (HDF5) | `Backends/AosMatrix.{TopLevelWriteIterateRead,NestedWriteIterateRead}/{HDF5,Memory}`; Flexbuffers refused (paired-negative, same read-refusal as the round-trip matrix): `…/Flexbuffers`. MDSplus: joined too, but a divergence (synthetic paths) — see Part 4. UDA: traversal mechanism (size + iteration) is covered, but a *dynamic* leaf nested inside a struct_array returns the HDF5 absent-scalar sentinel instead of what was written — xfail, see Part 5 | covered |
 | ↳ ASCII's AOS **read** always reports size 0, for any AOS, regardless of what was written — `beginAction`'s `READ_OP` setup consumes the whole file into a random-access lookup map before the AOS-size lookup's sequential cursor ever runs | :223-233; src/ascii_backend.cpp:213-235,656-682 | ✓ | — | `AosKnownDefects.DISABLED_AsciiAosReadReportsWrittenSize` + tripwire `AosKnownDefects.AsciiAosReadCurrentlyReportsZero`; matrix cells skip via `Backends/AosMatrix.*/ASCII` | **xfail** |
 | `al_end_action` ends any context | :235-242 | ✓ (Memory) | ✓ (HDF5, ASCII) | asserted OK in every suite | covered (indirect) |
-| `al_write_data` → `al_read_data` round trip preserves value + shape (INTEGER/DOUBLE/COMPLEX scalar→7-D on HDF5·Memory·ASCII; CHAR scalar/1-D/2-D on HDF5·ASCII, all ranks on Memory) | :244-263 | ✓ (Memory) | ✓ (HDF5, ASCII) | `Backends/RoundTripMatrix.ReadEqualsWrite/*`; generator `al_contract.h` `synth_value`/`synth_buffer`/`shape_for_rank`. MDSplus excluded from this fixture (opaque synthetic paths) — see Part 4's real-DD-path breadth matrix instead. UDA likewise excluded, for the same reason — see Part 5's real-DD-path breadth matrix | covered |
+| `al_write_data` → `al_read_data` round trip preserves value + shape (INTEGER/DOUBLE/COMPLEX scalar→7-D on HDF5·Memory·ASCII; CHAR scalar/1-D/2-D on HDF5·ASCII, all ranks on Memory) | `al_lowlevel.h` | ✓ (Memory) | ✓ (HDF5, ASCII) | `Backends/RoundTripMatrix.ReadEqualsWrite/*`; generator `al_contract.h` `synth_value`/`synth_buffer`/`shape_for_rank`. MDSplus excluded from this fixture (opaque synthetic paths) — see Part 4's real-DD-path breadth matrix instead. UDA likewise excluded, for the same reason — see Part 5's real-DD-path breadth matrix | covered |
 | ↳ Flexbuffers must-refuse column (serializer, not a pulse store): write accepted, read refused, every datatype × shape | :244-263 / D4 | — | ✓ | `…/Flexbuffers_*_r{0..7}` (paired-negative) | covered |
 | ↳ CHAR > 2-D refused (documented "not implemented") on HDF5·ASCII | :244-263 / D4 | — | ✓ | `…/{HDF5,ASCII}_CHAR_r{3..7}` (paired-negative) | covered |
 | ↳ CHAR scalar (dim 0) must round-trip — **HDF5 crashes** | :244-263 | — | ✓ | `RoundTripKnownDefects.DISABLED_Hdf5CharScalarRoundTrips` + tripwire `RoundTripKnownDefectsDeath.Hdf5CharScalarCurrentlyCrashes` | **xfail** |
 | ↳ numeric at MAXDIM (rank 7) must round-trip — **ASCII corrupts (DOUBLE/COMPLEX) / aborts (INTEGER)** | :244-263 | — | ✓ | `RoundTripKnownDefects.DISABLED_Ascii{Integer,Double,Complex}MaxdimRoundTrips` + tripwires `RoundTripKnownDefectsDeath.AsciiIntegerMaxdimCurrentlyAborts`, `RoundTripKnownDefectsDeath.Ascii{Double,Complex}MaxdimCurrentlyCorrupts` (death-test children: corruption *or* crash keeps them green — the overrun's manifestation is machine-dependent) | **xfail** |
-| `al_delete_data` at signal / structure / DATAOBJECT-root granularity | :265-272 | ✓ (Memory) | ✓ (HDF5) | Support is disjoint per backend, none implement all three (see xfail rows below): `Backends/DeleteMatrix.{LeafDeleteRemovesJustTheLeaf,StructureDeleteRemovesWholeSubtree}/Memory` (leaf + structure genuinely work only on Memory), `…/RootDeleteRemovesWholeOccurrence/HDF5` (root genuinely works only on HDF5, which ignores `path` and always removes the whole occurrence). MDSplus: not joined to this fixture — terminal gap, see Part 4 (issue #18). UDA: remote delete is cleanly refused (the reference plugin has no `deleteData` handler); remote write over the same path falsely reports success instead of the same refusal — xfail, see Part 5 | covered |
+| `al_delete_data` at signal / structure / DATAOBJECT-root granularity | `al_lowlevel.h` | ✓ (Memory) | ✓ (HDF5) | Support is disjoint per backend, none implement all three (see xfail rows below): `Backends/DeleteMatrix.{LeafDeleteRemovesJustTheLeaf,StructureDeleteRemovesWholeSubtree}/Memory` (leaf + structure genuinely work only on Memory), `…/RootDeleteRemovesWholeOccurrence/HDF5` (root genuinely works only on HDF5, which ignores `path` and always removes the whole occurrence). MDSplus: not joined to this fixture — terminal gap, see Part 4. UDA: remote delete is cleanly refused (the reference plugin has no `deleteData` handler); remote write over the same path falsely reports success instead of the same refusal — xfail, see Part 5 | covered |
 | ↳ HDF5 ignores `path` for leaf/structure delete — **any delete call removes the whole occurrence**, not just the named field | :265-272; src/hdf5/hdf5_writer.cpp deleteData (no path parameter at all) | — | ✓ | One tripwire covers both defective granularities, since there is no leaf-vs-structure branch to differ (`HDF5Writer::deleteData` never receives a path at all): `DeleteKnownDefects.DISABLED_Hdf5LeafDeleteLeavesSiblingIntact` + tripwire `DeleteKnownDefects.Hdf5LeafDeleteCurrentlyWipesWholeOccurrence`; matrix cells skip via `Backends/DeleteMatrix.{Leaf,Structure}*/HDF5` | **xfail** |
 | ↳ Memory has no code path for DATAOBJECT-root delete — **a root-granularity delete is silently a no-op** | :265-272; src/memory_backend.cpp deleteData (no root/occurrence case) | ✓ | — | `DeleteKnownDefects.DISABLED_MemoryRootDeleteClearsWholeIds` + tripwire `DeleteKnownDefects.MemoryRootDeleteCurrentlyDoesNothing`; matrix cell skips via `Backends/DeleteMatrix.RootDeleteRemovesWholeOccurrence/Memory` | **xfail** |
 | ↳ ASCII's `deleteData` is a literal no-op (empty body) at every granularity; Flexbuffers' is too but is not independently ABI-observable (it already refuses every in-session read regardless of delete, so a read-based oracle can't distinguish "delete did nothing" from "this backend never round-trips reads") | :265-272; src/ascii_backend.cpp:648-652, src/flexbuffers_backend.cpp:387-389 | ✓ | ✓ | One tripwire covers every granularity on ASCII, since an empty function body has no path-dependent branch to differ: `DeleteKnownDefects.DISABLED_AsciiDeleteRemovesLeaf` + tripwire `DeleteKnownDefects.AsciiDeleteIsCurrentlyANoOp`; matrix cells skip via `Backends/DeleteMatrix.*/ASCII` and `…/Flexbuffers` | **xfail** |
 | `al_iterate_over_arraystruct` advances the AOS cursor | :274-282 | ✓ (Memory) | ✓ (HDF5) | Exercised as an asserted dependency of every AOS write/read in `Backends/AosMatrix.*` (top-level and nested, multi-step) | covered (indirect) |
-| `al_get_occurrences` lists non-empty occurrences; caller-frees `*occurrences_list` (verified `malloc`-based on both implementing backends) | :284-292 | ✓ (Memory) | ✓ (HDF5, ASCII) | HDF5 and ASCII implement it for real, each against its own occurrence-naming convention (neither transforms `dataobjectname`, so the caller supplies the backend-native form — HDF5: `"<ids>_<N>"`; ASCII: `"<ids>/<N>"`): `Occurrences.{Hdf5,Ascii}ListsWrittenOccurrences`. Memory/Flexbuffers refuse unconditionally (not implemented): `Occurrences.{Memory,Flexbuffers}Refuses`. MDSplus: also real, same `<ids>/<N>` convention — see Part 4 (`Occurrences.MdsplusListsWrittenOccurrences`). UDA: also real over remote mode, HDF5's `<ids>_<N>` convention — see Part 5 | covered |
-| `al_list_filled_paths` lists filled leaf paths; **caller frees list + strings** | :294-314 | ✓ (Memory) | ✓ (HDF5) | HDF5 positive (leaves discoverable, list freed) / Memory·ASCII·Flexbuffers refused `BACKEND_ERR`: `CapabilityMatrix.ListFilledPathsPositiveOrRefused`. MDSplus: refused `BACKEND_ERR` too, same as Memory·ASCII·Flexbuffers — see Part 4. UDA: real over remote mode, restricted to `backend=hdf5` — see Part 5 | covered |
+| `al_get_occurrences` lists non-empty occurrences; caller-frees `*occurrences_list` (verified `malloc`-based on both implementing backends) | `al_lowlevel.h` | ✓ (Memory) | ✓ (HDF5, ASCII) | HDF5 and ASCII implement it for real, each against its own occurrence-naming convention (neither transforms `dataobjectname`, so the caller supplies the backend-native form — HDF5: `"<ids>_<N>"`; ASCII: `"<ids>/<N>"`): `Occurrences.{Hdf5,Ascii}ListsWrittenOccurrences`. Memory/Flexbuffers refuse unconditionally (not implemented): `Occurrences.{Memory,Flexbuffers}Refuses`. MDSplus: also real, same `<ids>/<N>` convention — see Part 4 (`Occurrences.MdsplusListsWrittenOccurrences`). UDA: also real over remote mode, HDF5's `<ids>_<N>` convention — see Part 5 | covered |
+| `al_list_filled_paths` lists filled leaf paths; **caller frees list + strings** | `al_lowlevel.h` | ✓ (Memory) | ✓ (HDF5) | HDF5 positive (leaves discoverable, list freed) / Memory·ASCII·Flexbuffers refused `BACKEND_ERR`: `CapabilityMatrix.ListFilledPathsPositiveOrRefused`. MDSplus: refused `BACKEND_ERR` too, same as Memory·ASCII·Flexbuffers — see Part 4. UDA: real over remote mode, restricted to `backend=hdf5` — see Part 5 | covered |
 
 ### Equilibrium seed (issue #4 — decision D5)
 
@@ -222,11 +222,11 @@ and points at the same test.
 | **B** `getVersion` (installed vs stored, drift check) | :520-540 | — | — | Reachable in principle: `al_begin_dataentry_action`/`al_plugin_begin_global_action`/`al_plugin_begin_slice_action` all compare `backend->getVersion(NULL)` (compiled) against `backend->getVersion(pctx)` (stored) on open/write and throw `LOWLEVEL_ERR` on a mismatch (src/al_lowlevel.cpp:868-883,956-967,1011-1022). Forcing the mismatch needs writing a pulse then overwriting its on-disk HDF5 backend-version attribute directly via the HDF5 C API — out of this issue's scope (no HDF5 include/link wiring in the test target). **Terminal gap**, not deferred to a future step: reachable via the C ABI, but pinning it needs infrastructure this suite does not have. **MDSplus: this gap is closed** — see Part 4's version-drift check (issue #16), which forces the mismatch via the compile-guarded tier's own raw MDSplus C++ API dependency. This row (HDF5) is unchanged — the two backends hit the identical shape of problem, but only MDSplus's already-separate, already-gated tier made the raw-API workaround low-blast-radius | gap |
 | **B** `openPulse` / `closePulse` | :542-552 | ✓ (Memory) | ✓ (HDF5, ASCII) | via `al_begin_dataentry_action` / `al_close_pulse` in all suites | covered (indirect) |
 | **C** `beginAction` / `endAction` | :558-574 | ✓ (Memory) | ✓ (HDF5, ASCII) | via `al_begin_global_action` / `al_end_action` | covered (indirect) |
-| **C** `writeData` / `readData` (0=not-found vs 1=success inner convention) | :576-589 | ✓ (Memory) | ✓ (HDF5, ASCII) | via `al_write_data` / `al_read_data` — `RoundTripMatrix` (+ the CHAR-scalar / ASCII-maxdim xfails above). MDSplus: see Part 4's real-DD-path breadth matrix (issue #15) instead of `RoundTripMatrix`. UDA: same — see Part 5's real-DD-path breadth matrix instead of `RoundTripMatrix` | covered |
-| **C** `deleteData` | :591-599 | ✓ (Memory) | ✓ (HDF5) | via `al_delete_data` — see Cluster 2 row above and its three xfail rows. MDSplus: terminal gap — see Part 4 (issue #18). UDA: remote delete cleanly refused, remote write falsely reports success — xfail, see Part 5 | covered (indirect) |
-| **C** `beginArraystructAction` | :601-606 | ✓ (Memory) | ✓ (HDF5) | via `al_begin_arraystruct_action` — see Cluster 2 row above. MDSplus: joined (divergence) plus its own unique struct-aware slice/segment-write surface — see Part 4. UDA: traversal mechanism covered, a dynamic leaf nested inside a struct_array returns the wrong value — xfail, see Part 5 | covered (indirect) |
-| **D** `get_occurrences` | :612-616 | — | ✓ | via `al_get_occurrences` — `Occurrences.*`. MDSplus: see Part 4. UDA: see Part 5 | covered (indirect) |
-| **D** `list_filled_paths` (per-backend: HDF5 real, others throw) | :618-640 | ✓ (Memory) | ✓ (HDF5) | via `al_list_filled_paths` — `CapabilityMatrix.ListFilledPathsPositiveOrRefused` pins both the HDF5 impl and the unconditional throw on Memory·ASCII·Flexbuffers. MDSplus: throws unconditionally too, same as Memory·ASCII·Flexbuffers — see Part 4. UDA: real over remote mode, restricted to `backend=hdf5` — see Part 5 | covered |
+| **C** `writeData` / `readData` (0=not-found vs 1=success inner convention) | `al_backend.h` | ✓ (Memory) | ✓ (HDF5, ASCII) | via `al_write_data` / `al_read_data` — `RoundTripMatrix` (+ the CHAR-scalar / ASCII-maxdim xfails above). MDSplus: see Part 4's real-DD-path breadth matrix instead of `RoundTripMatrix`. UDA: same — see Part 5's real-DD-path breadth matrix instead of `RoundTripMatrix` | covered |
+| **C** `deleteData` | `al_backend.h` | ✓ (Memory) | ✓ (HDF5) | via `al_delete_data` — see Cluster 2 row above and its three xfail rows. MDSplus: terminal gap — see Part 4. UDA: remote delete cleanly refused, remote write falsely reports success — xfail, see Part 5 | covered (indirect) |
+| **C** `beginArraystructAction` | `al_backend.h` | ✓ (Memory) | ✓ (HDF5) | via `al_begin_arraystruct_action` — see Cluster 2 row above. MDSplus: joined (divergence) plus its own unique struct-aware slice/segment-write surface — see Part 4. UDA: traversal mechanism covered, a dynamic leaf nested inside a struct_array returns the wrong value — xfail, see Part 5 | covered (indirect) |
+| **D** `get_occurrences` | `al_backend.h` | — | ✓ | via `al_get_occurrences` — `Occurrences.*`. MDSplus: see Part 4. UDA: see Part 5 | covered (indirect) |
+| **D** `list_filled_paths` (per-backend: HDF5 real, others throw) | `al_backend.h` | ✓ (Memory) | ✓ (HDF5) | via `al_list_filled_paths` — `CapabilityMatrix.ListFilledPathsPositiveOrRefused` pins both the HDF5 impl and the unconditional throw on Memory·ASCII·Flexbuffers. MDSplus: throws unconditionally too, same as Memory·ASCII·Flexbuffers — see Part 4. UDA: real over remote mode, restricted to `backend=hdf5` — see Part 5 | covered |
 | **E** `supportsTimeDataInterpolation` / `supportsTimeRangeOperation` | :644-690 | ✓ (Memory) | ✓ (HDF5) | asserted through their sole ABI consequence (op accepted vs refused per backend): `CapabilityMatrix.{TimeRange,Slice,SliceWriteBegin}*`. The empirically-corrected fact that **Memory supports slice** (D2 over the issue's assumption) is encoded here. MDSplus: `supportsTimeDataInterpolation` unconditionally `true`, `supportsTimeRangeOperation` unconditionally `false` — see Part 4 | covered (indirect) |
 | **E** `initDataInterpolationComponent` (framework-driven) | :644-690 | — | — | Confirmed unconditionally invoked from `Backend::create()` for any backend that supports slice or timerange (src/al_backend.cpp:88-89), i.e. on every relevant `al_begin_dataentry_action` already exercised elsewhere in this suite — but it has no side effect distinguishable through the C ABI beyond enabling the slice/timerange machinery `Hdf5TimeDependent.*`/`CapabilityMatrix.*` already cover. **Terminal gap**: genuinely not separately ABI-observable, not merely untested. Applies identically to MDSplus (also slice-capable) — same terminal gap, not a separate one | gap |
 
@@ -589,11 +589,11 @@ stays a `gap` for HDF5 (Part 2 row B).
 
 ---
 
-# Part 5 — UDA backend (compile-guarded tier)  (PRD #21)
+# Part 5 — UDA backend (compile-guarded tier)
 
 Same shape as Part 4: a compile-guarded characterization tier for a backend the
 core has no compile-time coupling to, exercised entirely through the public C
-ABI (decision D1). Unlike MDSplus, UDA is a **remote client** to a reference
+ABI. Unlike MDSplus, UDA is a **remote client** to a reference
 stack it does not embed (a real `uda_server` running the `IMAS` server plugin,
 linked against a server-side IMAS-Core); the tier's tests build and drive that
 stack from `docker/uda/`, never asserting on server internals — the subject
@@ -607,12 +607,12 @@ rather than a write→read round trip.
 Build-gated by `AL_CONTRACT_HAVE_UDA` (`tests/contract/CMakeLists.txt`, defined
 when `AL_BACKEND_UDA` or `AL_BACKEND_UDAFAT` is `ON`), so every UDA case in
 `test_uda.cpp` compiles out entirely otherwise. Runtime-skipped
-(`GTEST_SKIP()`, never failed, per D4) when `UDA_HOST` is unset — an ordinary
+(`GTEST_SKIP()`, never failed) when `UDA_HOST` is unset — an ordinary
 local build or an always-on CI leg without the reference stack standing behind
 it never sees these tests fail. CTest label `uda` (`ctest -L uda`) selects the
 whole tier.
 
-## Pinned reference stack (issue #23's spike, `docker/uda/`)
+## Pinned reference stack (`docker/uda/`)
 
 | Component | Source | Pin |
 |-----------|--------|-----|
@@ -621,45 +621,45 @@ whole tier.
 | Data Dictionary | `imas-data-dictionary` (PyPI wheel) | **4.1.1** |
 | Base image | `ubuntu:24.04` | arm64 |
 
-Gate decision (issue #23): **FULL-STACK TIER CONFIRMED** — the `IMAS` server
+Gate decision: **FULL-STACK TIER CONFIRMED** — the `IMAS` server
 plugin is built and registered linked against the workspace's own IMAS-Core
-(`docker/uda/run.sh` fails loudly on the mapping-only `NO_IMAS` degradation the
-PRD forbids), not a stub. The fallback tier (client-side-only, remote rows
+(`docker/uda/run.sh` fails loudly on the mapping-only `NO_IMAS` degradation),
+not a stub. The fallback tier (client-side-only, remote rows
 blocked-by-environment) was not invoked.
 
-## Characterization-discovered facts (issue #24)
+## Characterization-discovered facts
 
 - **UDA validates every remote read path against the DD schema it loads at
   startup** (`$IDSDEF_PATH`/`$IMAS_PREFIX/include/IDSDef.xml`,
   `src/uda/uda_xml.cpp`), the same shape of constraint MDSplus enforces via its
-  baked model tree (`CLAUDE.md`, TRACEABILITY.md Part 4) — but arrived at
+  baked model tree (TRACEABILITY.md Part 4) — but arrived at
   differently: MDSplus resolves against a compiled binary tree, UDA against the
   DD XML text at runtime. A real DD-conformant path (`vacuum_toroidal_field/r0`)
   round-trips through the seed-then-reopen fixture; a synthetic/generic one does
   not — see the divergence row below.
 - **`ids_properties/homogeneous_time` is a hard precondition for any remote
-  read** (`UDABackend::readData`'s `cache_mode=none` path,
-  `src/uda/uda_backend.cpp:646-665`, calls `get_homogeneous_flag` before
+  read** (`UDABackend::readData`'s `cache_mode=none` path
+  calls `get_homogeneous_flag` before
   resolving any other field and throws if it is absent) — both fixtures below
   seed it explicitly ahead of the field(s) under test, a fixture-setup detail,
   not part of either test's assertion.
 
 | Capability | Test(s) | Status |
 |---|---|---|
-| Tracer bullet (issue #23): one equilibrium scalar (`vacuum_toroidal_field/r0`), seeded through the plain HDF5 backend, reads back byte-identical through the UDA backend in remote mode, across the real reference stack | `UdaSmokeRoundTrip.ScalarSeededViaHdf5ReadsBackThroughUda` | covered |
+| Tracer bullet: one equilibrium scalar (`vacuum_toroidal_field/r0`), seeded through the plain HDF5 backend, reads back byte-identical through the UDA backend in remote mode, across the real reference stack | `UdaSmokeRoundTrip.ScalarSeededViaHdf5ReadsBackThroughUda` | covered |
 | Read-only parity fixture (issue #24): the full equilibrium-seed composite (scalar + timebase-carrying 2-D array + constraints AOS, `equilibrium_seed.h`, issue #4/D5), seeded through HDF5 and reopened through UDA, asserted via the seed's own unmodified FNV-1a hash oracle — **divergence, not a defect**: the generator's flat `profiles_1d/psi` leaf and generic `constraints` AOS have no counterpart in equilibrium's real DD-4.1.1 layout (`profiles_1d` is itself a struct_array, not a plain field). Confirmed empirically against the reference stack: `al_plugin_read_data` fails immediately with "cannot find node equilibrium/profiles_1d/psi in data dictionary (profiles_1d not found)". The same wall MDSplus hits on its own `EquilibriumSeedMatrix`/`Mdsplus` row (Part 4) — nothing to fix, the fixture's synthetic composite shape simply cannot transfer to a DD-schema-validating backend; the scalar sub-shape alone is real DD and is already covered by the tracer bullet above. The seed-then-reopen attempt genuinely runs every time (unlike EquilibriumSeedMatrix's per-backend skip, this suite has no other instance to keep it exercised): the test asserts the *specific* failure signature before `GTEST_SKIP()`'ing, so a future change that resolves the divergence fails the assertion loudly instead of this row silently going stale | `UdaEquilibriumSeedParity.HdfSeededReadsBackThroughUda` | divergence |
 
-**Progress (issue #25, parity breadth): zero blank rows remain in Part 5.**
-Every C-ABI-reachable read-side capability from `FUNCTIONALITY_INVENTORY.md`
-Part 1 now has a UDA verdict at a terminal status. `test_uda_real_paths.cpp`
-adds the real-DD-path datatype × rank breadth matrix (issue #15's curated set,
+**Progress (parity breadth): zero blank rows remain in Part 5.**
+Every C-ABI-reachable read-side capability
+now has a UDA verdict at a terminal status. `test_uda_real_paths.cpp`
+adds the real-DD-path datatype × rank breadth matrix (Part 4's curated set,
 reused as-is, adapted to the seed(HDF5)-then-reopen(UDA) shape); `test_uda_
 breadth.cpp` adds AOS traversal, occurrences, `list_filled_paths`, pulse
 open-mode/error-behavior parity, and slice/time-range reads. Two genuine new
-defects were discovered and pinned (xfail, D2 correct-contract + tripwire),
+defects were discovered and pinned (xfail, correct-contract + tripwire),
 not fixed — both explained in full below.
 
-## Real-DD-path datatype × rank breadth (issue #25, reusing issue #15's set)
+## Real-DD-path datatype × rank breadth (reusing Part 4's set)
 
 `test_uda_real_paths.cpp`, `Uda/UdaRealPathMatrix.*` — the UDA analogue of
 `test_mdsplus_real_paths.cpp`: **the identical curated path/rank/aos_chain set
@@ -705,7 +705,7 @@ backends diverge for different reasons on the same cell.
   the *scalar* failure mode: a rank-0 dynamic leaf inside an AOS comes back
   with `code==0` but the HDF5 "absent" sentinel value (`-9.0e40`) instead of
   what was written, rather than an empty array. Root cause is not yet
-  isolated to a specific line (out of this issue's "pin, don't fix" scope),
+  isolated to a specific line (out of scope: pin, don't fix),
   but the shape strongly suggests the server-side `IMAS` plugin's HDF5-backend
   translation of a struct_array element index does not compose with a
   dynamic (time-tensorized) leaf's own leading time-index dimension. Each of
@@ -728,7 +728,7 @@ backends diverge for different reasons on the same cell.
 ## AOS traversal, occurrences, list_filled_paths, pulse modes/errors, slice/time-range (issue #25)
 
 `test_uda_breadth.cpp` — every remaining C-ABI-reachable read-side capability
-and pulse-lifecycle mode from `FUNCTIONALITY_INVENTORY.md` Part 1 not already
+and pulse-lifecycle mode of the C ABI not already
 covered by the tracer bullet, the equilibrium-seed parity fixture, or the
 real-path matrix above. Read cases use the seed(HDF5)-then-reopen(UDA) shape;
 the lifecycle cases drive the remote UDA URI directly through the C ABI.
@@ -750,8 +750,8 @@ the lifecycle cases drive the remote UDA URI directly through the C ABI.
   traversal mechanism itself (begin/iterate/end across nesting) works; only
   a *dynamic* leaf's value fails to come back correctly.
 - **`al_get_occurrences` is real through UDA remote mode** (the reference
-  `IMAS` server plugin implements `getOccurrences`, confirmed via the PRD's
-  static finding): occurrence 0 and occurrence 2 (HDF5's own `<ids>_<N>`
+  `IMAS` server plugin implements `getOccurrences`, read from its source and
+  confirmed here): occurrence 0 and occurrence 2 (HDF5's own `<ids>_<N>`
   naming convention, seeded via HDF5 exactly like
   `Occurrences.Hdf5ListsWrittenOccurrences`) both list correctly through the
   UDA client, ownership (`malloc`'d list, caller frees) unchanged.
@@ -836,7 +836,7 @@ the lifecycle cases drive the remote UDA URI directly through the C ABI.
 | Slice read (`CLOSEST_INTERP`) on a real DD dynamic top-level leaf round-trips correctly through UDA remote mode | `UdaSliceAndTimeRange.SliceReadThroughReopen` | covered |
 | ↳ time-range read (no resampling) fails with an "unknown interp mode" exception — `OperationContext`'s TIMERANGE_OP constructor never initializes the base `interpmode` member, only observable because UDA's remote directive-builder reads it unconditionally | `UdaSliceAndTimeRange.DISABLED_TimeRangeReadWithoutResamplingThroughReopenSucceeds` + tripwire `UdaSliceAndTimeRange.TimeRangeReadWithoutResamplingCurrentlyFailsWithUnknownInterpMode` | **xfail** |
 
-## UDA-unique surface (issues #26 + #27): cache modes, runtime DD loading, datapath, capability negotiation, fetch mode, write/delete pins
+## UDA-unique surface: cache modes, runtime DD loading, datapath, capability negotiation, fetch mode, write/delete pins
 
 `test_uda_unique_surface.cpp` — one dedicated unique-surface file covering all
 ten areas, against the reference stack (UDA server 2.9.3 / `IMAS` plugin 1.8.0
@@ -871,7 +871,7 @@ recorded here alongside the header's existing stack identifiers.
   nested inside a struct_array therefore returns the identical value under all
   three modes. A plain top-level field, however, is never populated under
   `cache_mode=struct`, so it silently reads back as the absent-leaf sentinel
-  even though it was genuinely written. That violates issue #26's requirement
+  even though it was genuinely written. That violates the expectation
   that cache modes never alter data. Pinned:
   `UdaUniqueSurfaceTest.DISABLED_CacheModeStructPreservesTopLevelField` +
   tripwire
@@ -909,7 +909,7 @@ recorded here alongside the header's existing stack identifiers.
   `al_begin_dataentry_action`** (the constructor loads `IDSDef.xml`
   unconditionally, before any network access): present is the reference
   stack's default (DD 4.1.1, restated here as the area-3 baseline). Absent has
-  two distinct failure messages, matching issue #23's empirical findings:
+  two distinct failure messages, matching the findings in `docker/uda/README.md`:
   neither `$IDSDEF_PATH` nor `$IMAS_PREFIX` set → "neither IMAS_PREFIX or
   IDSDEF_PATH environmental variable is set"; `$IDSDEF_PATH` set but the file
   missing → "IDSDef.xml not found at either $IDSDEF_PATH or
@@ -921,7 +921,7 @@ recorded here alongside the header's existing stack identifiers.
   server's). A real path stable across both schemas
   (`vacuum_toroidal_field/r0`) round-trips exactly as if the "correct" DD had
   been loaded — nothing signals that a version-drifted schema is in use. Same
-  practical risk class NORTH_STAR.md flags for COCOS-sign-flip-bearing paths:
+  practical risk class as COCOS-sign-flip-bearing paths:
   this mechanism checks path existence only, never semantic version
   agreement. Pinned:
   `UdaUniqueSurfaceTest.DISABLED_DdWrongVersionIsRejected` + tripwire
@@ -929,12 +929,11 @@ recorded here alongside the header's existing stack identifiers.
 - **`datapath` genuinely hides data, not just reorders fetch priority.**
   With `cache_mode=ids` and a non-empty `datapath`, `populate_cache` only
   requests paths under `<ids>/<datapath>`'s subtree
-  (`UDABackend::beginAction`, `uda_backend.cpp:1016-1032`). A real, written
+  (`UDABackend::beginAction`). A real, written
   field *outside* that subtree is not in the cache and is not one of the two
   homogeneous-time/version preconditions, so `readData` falls through to
   `return 0` — the ordinary absent-leaf contract — even though the plain
-  HDF5 backend underneath genuinely has it. This is the evidence backing the
-  `FUNCTIONALITY_INVENTORY.md`/`CLAUDE.md` claim (corrected by this issue)
+  HDF5 backend underneath genuinely has it. This is the evidence
   that UDA is the one living exception to "no backend uses `datapath`".
 - **NEW DEFECT discovered (xfail): version-drift check inertness, confirmed
   from source**:
@@ -949,14 +948,14 @@ recorded here alongside the header's existing stack identifiers.
   + tripwire
   `UdaUniqueSurfaceTest.VersionDriftCheckCurrentlyNeverFiresRegardlessOfStoredPulse`.
 - **`supportsTimeRangeOperation()` capability negotiation confirmed against
-  the reference server**: the reference plugin reports `1.8.0` (issue #23),
+  the reference server**: the reference plugin reports `1.8.0`,
   so `1.8.0 > 1.4.0` grants the capability — `al_begin_timerange_action` must
   pass `al_lowlevel.cpp`'s capability gate ("Selected backend does not
   support time range operations.") rather than being refused outright,
   distinct from the separate, already-pinned uninitialized-interpmode defect
   on the subsequent read (`UdaSliceAndTimeRange`, above).
 - **Fetch mode: download, local-backend handoff, cache reuse, all confirmed
-  end-to-end (issue #27)** — the `BYTES` server plugin fetch mode needs ships
+  end-to-end** — the `BYTES` server plugin fetch mode needs ships
   and is registered **by default** in `ukaea/uda`'s own build (corrects this
   file's `docker/uda/README.md` spike note that it wasn't registered; that was
   an unverified assumption, not an empirical finding). `UDABackend`'s
@@ -969,12 +968,12 @@ recorded here alongside the header's existing stack identifiers.
   already exists"`), not inferred.
 - **`local_cache` overrides only the cache *root*, not the whole path**: with
   an explicit `local_cache`, `fetch_files` still joins it with the remote
-  path's `relative_path()` (`uda_backend.cpp:428-429`) — the same nesting the
+  path's `relative_path()` — the same nesting the
   default `$TMPDIR/uda-cache-of-$USER/<remote_path>` formula applies, just
   under a different root.
-- **The stale-cache / write-divergence pin, end-to-end (issue #27)**: a write
+- **The stale-cache / write-divergence pin, end-to-end**: a write
   through fetch mode "succeeds" (`UDABackend::writeData` delegates straight to
-  the local backend once `access_local_` is set, `uda_backend.cpp:1107-1109`
+  the local backend once `access_local_` is set
   — there is no upload path back to the server at all), but lands only on the
   local cache copy. Confirmed three ways in one test: (1) the write reports
   success; (2) reopening the identical pulse via ordinary *remote* mode shows
@@ -987,12 +986,12 @@ recorded here alongside the header's existing stack identifiers.
   backend-wide Limit — `HDF5Writer::write_ND_Data` unconditionally calls
   `H5Dcreate2` for any dataset not already tracked in *this session's*
   in-memory map, with no `H5Lexists` check against the file
-  (`hdf5_writer.cpp:417-423`) — orthogonal to UDA and out of this issue's
+  — orthogonal to UDA and out of
   scope; exercising it here would have conflated two different defects.)
 - **NEW DEFECT discovered (xfail): remote write and delete diverge in how
-  they surface the same underlying dispatch failure (issue #27)** — a finding
+  they surface the same underlying dispatch failure** — a finding
   only visible by driving the actual client library calls, not by probing the
-  server with `uda_cli` directly (as issue #23's spike did): the reference
+  server with `uda_cli` directly (as the spike did): the reference
   `IMAS` server plugin has no `writeData`/`deleteData` handler at all; both
   raw directives return `[handle_request]: Unknown function requested!`.
   `UDABackend::deleteData` issues its directive via `uda::Client::get()`,
@@ -1028,17 +1027,17 @@ recorded here alongside the header's existing stack identifiers.
 | Remote delete pinned unsupported (correctly refused): no `deleteData` handler on the reference plugin, `al_delete_data` surfaces the server's exact dispatch-failure text | `UdaUniqueSurfaceTest.RemoteDeleteFailsWithUnknownFunctionRequested` | covered |
 | ↳ remote write reports **false success** instead of the same refusal: `uda::Client::put()`'s error path does not propagate the dispatch failure deleteData's `get()` surfaces, so `al_write_data` returns `code == 0` while nothing is persisted (confirmed by reopening and finding the value unchanged) | `UdaUniqueSurfaceTest.DISABLED_RemoteWriteFailsWithDispatchError` + tripwire `UdaUniqueSurfaceTest.RemoteWriteCurrentlyReportsSuccessButNeverPersists` | **xfail** |
 
-**Progress (issue #27): UDA's unique surface is now fully characterized —
-areas 1-6 (issue #26) plus fetch mode and the write/delete pins (areas 7-10)
+**Progress: UDA's unique surface is now fully characterized —
+areas 1-6 plus fetch mode and the write/delete pins (areas 7-10)
 close out `test_uda_unique_surface.cpp`. One new genuine defect discovered and
-pinned (xfail, D2 correct-contract + tripwire): remote write silently reports
+pinned (xfail, correct-contract + tripwire): remote write silently reports
 success without persisting, unlike remote delete's clean refusal. The
 `docker/uda/` spike's assumption that the `BYTES` plugin fetch mode needs
 wasn't registered on this reference stack did not hold up empirically — it
 ships and registers by default in `ukaea/uda`'s own build — and is corrected
-in `docker/uda/README.md` alongside this issue's findings.
+in `docker/uda/README.md` alongside the other findings.
 
-**Progress summary (issue #28): zero blank rows remain in Part 5 — every one
+**Progress summary: zero blank rows remain in Part 5 — every one
 of its 31 rows is terminal (19 `covered`/`covered (indirect)`, 1
 `divergence`, 9 `xfail`, 2 `terminal-gap`), each xfail row's `DISABLED_`
 correct-contract test and current-behavior tripwire both verified present in
@@ -1050,7 +1049,7 @@ cell. The pinned stack identifiers above (UDA server 2.9.3, UDA-Plugins
 plus the older DD 3.42.0 pin) match `docker/uda/`
 verbatim. The corresponding shared always-on rows in Part 1/Part 2 above now
 each carry a one-line "UDA: … see Part 5" note, mirroring Part 4's own
-issue-#18 closure (Cluster 3 plugin management and Cluster 4
+closure (Cluster 3 plugin management and Cluster 4
 introspection/diagnostics carry no such note for either backend — both
 clusters are backend-agnostic registry/lookup operations with no `Backend`
 virtual dispatch, exercised once in Part 1's own tier, not a gap).

@@ -1,11 +1,11 @@
-// UDA parity breadth beyond the real-DD-path matrix (issue #25,
+// UDA parity breadth beyond the real-DD-path matrix (see
 // TRACEABILITY.md Part 5): AOS traversal, occurrences, list_filled_paths,
 // pulse open modes / error behavior, and slice/time-range reads -- every
-// remaining C-ABI-reachable read-side capability from
-// FUNCTIONALITY_INVENTORY.md Part 1 that test_uda.cpp / test_uda_real_paths.cpp
+// remaining C-ABI-reachable read-side capability
+// that test_uda.cpp / test_uda_real_paths.cpp
 // do not already cover.
 //
-// Same seed(HDF5)-then-reopen(UDA) shape throughout (issue #24): the plain
+// Same seed(HDF5)-then-reopen(UDA) shape throughout (test_uda.cpp): the plain
 // HDF5 backend seeds a pulse dir, the UDA backend in remote mode
 // (backend=hdf5&cache_mode=none) reopens the identical path and the test
 // asserts what comes back through the public C ABI. Real DD-4.1.1 paths only
@@ -219,7 +219,7 @@ TEST(UdaAosKnownDefects, DynamicLeafInsideAosCurrentlyReturnsSentinel) {
 
 // ===========================================================================
 // Occurrences (al_get_occurrences): the reference IMAS server plugin
-// implements getOccurrences (PRD #21's static finding, confirmed empirically
+// implements getOccurrences (read from its source, confirmed empirically
 // here). Seeded exactly like Occurrences.Hdf5ListsWrittenOccurrences
 // (test_structured_data.cpp) -- occurrence 0 as "equilibrium", occurrence 2
 // as HDF5's own "<ids>_<N>" name "equilibrium_2" -- then listed and read
@@ -289,7 +289,7 @@ TEST_F(UdaBreadthTest, OccurrencesListsWrittenOccurrencesThroughReopen) {
 
 // ===========================================================================
 // al_list_filled_paths: the reference IMAS server plugin implements
-// listFilledPaths (PRD #21's static finding); UDABackend::list_filled_paths
+// listFilledPaths (read from its source); UDABackend::list_filled_paths
 // restricts itself to backend=hdf5 (src/uda/uda_backend.cpp), which this
 // fixture already uses throughout.
 // ===========================================================================
@@ -620,7 +620,7 @@ TEST_F(UdaSliceAndTimeRange, SliceReadThroughReopen) {
 // `uda_utilities.hpp`'s `InterpMode` convertor's default case, throwing
 // `std::runtime_error("unknown interp mode: <garbage int>")`, surfaced
 // through the C ABI as `al_plugin_read_data: unknown interp mode: ...`. Pinned
-// per D2: correct-contract (DISABLED_) + current-behavior tripwire, sharing
+// as a pair: correct-contract (DISABLED_) + current-behavior tripwire, sharing
 // one read attempt (mirrors UdaAosKnownDefects above).
 // ===========================================================================
 al_status_t timerange_read_without_resampling_via_uda(
