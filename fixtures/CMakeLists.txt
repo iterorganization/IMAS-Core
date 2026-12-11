@@ -1,12 +1,11 @@
 ########################################################################################################################
-# Shared contract fixtures (issue #51).
+# Shared contract fixtures.
 #
 # The realistic equilibrium seed (equilibrium_seed.h) and the generic typed
 # ABI round-trip helpers it needs (al_contract_abi.h), factored out of
-# tests/contract/ so a build target outside the test tree -- the future
-# benchmarks/ tree (PRD #50, issues #52/#53) -- can link the exact same
-# workload the contract suite pins. No fixture drift between what is tested
-# and what is measured (spec #50, Option C).
+# tests/contract/ so a build target outside the test tree -- such as a future
+# benchmarks/ tree -- can link the exact same workload the contract suite
+# pins. No fixture drift between what is tested and what is measured.
 #
 # Header-only and carries no GoogleTest dependency (unlike
 # tests/contract/al_contract.h), so a non-test binary can link it for free.
@@ -19,7 +18,7 @@ target_link_libraries(al_contract_fixtures INTERFACE al)
 target_compile_features(al_contract_fixtures INTERFACE cxx_std_17)
 
 ########################################################################################################################
-# Throwaway proof (issue #51 acceptance criterion 3), opt-in via
+# Throwaway proof that the fixtures link outside tests/, opt-in via
 # AL_BUILD_FIXTURE_SMOKE -- off by default like every other extra target in
 # the root CMakeLists.txt (AL_BUILD_TESTS, AL_BUILD_BENCHMARKS), so an
 # ordinary/minimal build (e.g. the Python wheel) never pays for it. The

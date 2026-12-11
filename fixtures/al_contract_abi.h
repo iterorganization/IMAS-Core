@@ -1,13 +1,12 @@
-// Generic typed round-trip helpers over al_write_data / al_read_data
-// (issue #51). Factored out of tests/contract/al_contract.h so a build target
-// outside tests/contract/ -- notably a future benchmarks/ tree (PRD #50, issue
-// #52) -- can link the exact same write_data/read_data machinery
+// Generic typed round-trip helpers over al_write_data / al_read_data.
+// Factored out of tests/contract/al_contract.h so a build target
+// outside tests/contract/ -- notably a future benchmarks/ tree -- can link the exact same write_data/read_data machinery
 // equilibrium_seed.h uses, without also pulling in GoogleTest. tests/contract/
 // al_contract.h includes this header for its own copy of these helpers, so
 // there is exactly one definition either way.
 //
-// Binds only to the `extern "C"` surface (al_lowlevel.h + al_const.h), per
-// TEST_STRATEGY.md decision D1: no C++ internals, no Python bindings.
+// Binds only to the `extern "C"` surface (al_lowlevel.h + al_const.h): no
+// C++ internals, no Python bindings.
 
 #ifndef AL_CONTRACT_ABI_H
 #define AL_CONTRACT_ABI_H

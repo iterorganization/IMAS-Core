@@ -26,7 +26,7 @@ one verb and delegates all cmake/ctest flags to these same presets:
 | Suite | Location | Framework | Purpose |
 |---|---|---|---|
 | Smoke tests | `tests/testlowlevel.cpp`, `tests/testlowlevel_c.c` | none (plain executables) | End-to-end C ABI exercise; the `.c` build doubles as a compile canary that `al_lowlevel.h` stays C-compatible. |
-| Contract suite | `tests/contract/` | GoogleTest + CTest | Pins the behavior of the public C ABI (`al_lowlevel.h` + `al_const.h`) capability by capability. The *why* is [`TEST_STRATEGY.md`](../TEST_STRATEGY.md); the coverage ledger is [`tests/contract/TRACEABILITY.md`](contract/TRACEABILITY.md). |
+| Contract suite | `tests/contract/` | GoogleTest + CTest | Pins the behavior of the public C ABI (`al_lowlevel.h` + `al_const.h`) capability by capability. The coverage ledger is [`tests/contract/TRACEABILITY.md`](contract/TRACEABILITY.md). |
 | Python binding tests | `python/tests/` | pytest | Bindings-level checks (import, exceptions, `imasdef` constants, HDF5 permissions). |
 
 ## Test tiers (CTest labels)
@@ -39,7 +39,7 @@ there) and verified disjoint by `tests/contract/check_label_partition.sh`.
 |---|---|---|---|
 | `unit` | `unit` | Pure lookups (`Introspection.*`), the in-RAM Memory backend matrix, plugin registry lifecycle + ABI death tests, URI ownership | Nothing — hermetic, no disk |
 | `integration` | `integration` | HDF5 / ASCII / Flexbuffers round trips on disk | Disk only |
-| `tests` / `tests-debug` | *(all)* | Contract suite + smoke tests, in the build mode CI's blocking legs use (both modes matter — issue #32) | — |
+| `tests` / `tests-debug` | *(all)* | Contract suite + smoke tests, in the build mode CI's blocking legs use (both modes matter: the dlopen-failure plugin pin is build-mode dependent) | — |
 | `sanitize` | `contract` | The suite under ASan/UBSan (`AL_CONTRACT_SANITIZE=ON`), excluding `Death` and `CurrentlyCorrupts` cases — see the comments in `sanitizers.yml` for why | Linux for leak detection; on macOS prepend `ASAN_OPTIONS=detect_leaks=0` |
 | `mdsplus` | `mdsplus` | MDSplus tier against the DD model tree the `mdsplus` configure preset bakes | MDSplus installed; configure downloads the DD (`-DDD_VERSION=<tag>` to pin) |
 | *(no preset)* | `uda` | UDA tier against the pinned reference stack | `./test uda` (or `docker/uda/run.sh` inside the container — see `docker/uda/README.md`); there is deliberately no host preset |
@@ -69,7 +69,7 @@ The suite encodes its own status vocabulary (full definitions in the
 | Workflow | Preset(s) | Gate |
 |---|---|---|
 | `contract-tests.yml` | `tests`, `tests-debug` | **Blocking** on every PR |
-| `sanitizers.yml` | `sanitize` | Informational (D7) |
+| `sanitizers.yml` | `sanitize` | Informational |
 | `mdsplus-contract.yml` | `mdsplus` (in Docker, DD pinned in the workflow) | Informational |
 | `uda-contract.yml` | — (`docker/uda/run.sh`) | Informational |
 
