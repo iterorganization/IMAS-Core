@@ -1,7 +1,7 @@
 // mdsplus_fixture_tool — out-of-band stored-backend-version mutation for the
-// MDSplus drift fixture (issue #35).
+// MDSplus drift fixture.
 //
-// The contract suite's seam is the public C ABI (issues #1/#12); preparing a
+// The contract suite's seam is the public C ABI; preparing a
 // MISMATCHED pulse, however, requires overwriting the VERSION:BACK_MAJOR node
 // the backend wrote into the tree at pulse creation — reachable only through
 // the raw MDSplus C++ API (<mdsobjects.h>). This standalone, build-gated tool

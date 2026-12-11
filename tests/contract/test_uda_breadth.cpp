@@ -168,7 +168,8 @@ TEST_F(UdaBreadthTest, AosTraversalAdvancesAcrossDistinctStaticElements) {
 // Separate value-transport defect pin: equilibrium/time_slice is a real DD
 // struct_array with a dynamic global_quantities/ip leaf. Its size and request
 // paths advance, but UDA returns the HDF5 absent sentinel for every element.
-// Keep this D2 pair independent of the discriminating traversal test above.
+// Keep this DISABLED_/tripwire pair independent of the discriminating
+// traversal test above.
 // ===========================================================================
 
 // Seed 3 elements of equilibrium/time_slice via HDF5 (global_quantities/ip =

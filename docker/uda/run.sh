@@ -91,8 +91,7 @@ xinetd -dontfork -f "${PREFIX}/etc/xinetd.conf" &
 XINETD_PID=$!
 # Wait for the listener before running the client; a server that never comes
 # up is a bootstrap failure, not something to paper over — the contract tier
-# would GTEST_SKIP() every case and CTest would exit 0 having tested nothing
-# (issue #41).
+# would GTEST_SKIP() every case and CTest would exit 0 having tested nothing.
 listening=0
 for _ in $(seq 1 30); do
   if bash -c "exec 3<>/dev/tcp/localhost/56565" 2>/dev/null; then
@@ -110,7 +109,7 @@ echo "UDA server listening on localhost:56565 (xinetd pid ${XINETD_PID})"
 # Sanity ping through UDA's own CLI (independent of IMAS-Core) so a server-side
 # failure is distinguishable from a client-side one. Fatal: a stack whose own
 # CLI cannot talk to the server must not proceed to a CTest run whose UDA cases
-# would all skip-and-pass (issue #41).
+# would all skip-and-pass.
 UDA_HOST=localhost UDA_PORT=56565 "${PREFIX}/bin/uda_cli" \
   --host localhost --port 56565 --request "help::help()" >/dev/null 2>&1 \
   || { echo "FATAL: uda_cli help::help() ping failed — server unusable"; exit 1; }
@@ -126,7 +125,7 @@ cd "${BUILD_DIR}/tests/contract"
 # Dedicated-CI mode (AL_UDA_DEDICATED_CI=1, set by uda-contract.yml): inside
 # the reference-stack job, "server unreachable -> skip" is not a valid green.
 # Parse CTest's machine-readable JUnit output and fail unless a nonzero number
-# of UDA tests actually executed (issue #41). Ordinary developer builds keep
+# of UDA tests actually executed. Ordinary developer builds keep
 # the compile-gate/runtime-skip behavior: without the flag nothing changes.
 if [ "${AL_UDA_DEDICATED_CI:-0}" = "1" ]; then
   results="${BUILD_DIR}/uda-ctest-results.xml"
@@ -142,7 +141,7 @@ if [ "${AL_UDA_DEDICATED_CI:-0}" = "1" ]; then
   executed=$((total - skipped))
   echo "Dedicated-CI check: ${total} UDA tests selected, ${skipped} skipped, ${executed} executed."
   if [ "${executed}" -le 0 ]; then
-    echo "FATAL: dedicated UDA tier executed zero tests (all skipped or none selected) — the reference stack verified nothing (issue #41)."
+    echo "FATAL: dedicated UDA tier executed zero tests (all skipped or none selected) — the reference stack verified nothing."
     exit 1
   fi
 else

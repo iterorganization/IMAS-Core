@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Both build modes (issue #32): the dlopen-failure plugin pin is
+        # Both build modes: the dlopen-failure plugin pin is
         # build-mode dependent — assert-abort death test in Debug, swallowed
         # assert tripwire under NDEBUG (RelWithDebInfo) — so each branch needs
         # its own leg or one of them never runs anywhere.
@@ -47,7 +47,7 @@ jobs:
       - name: Build
         run: cmake --build build
 
-      # Issue #31: an empty `ctest -L unit` exits 0, so a broken label
+      # An empty `ctest -L unit` exits 0, so a broken label
       # partition is invisible to the test run below — check it explicitly.
       - name: Verify unit/integration label partition
         run: bash tests/contract/check_label_partition.sh build/tests/contract

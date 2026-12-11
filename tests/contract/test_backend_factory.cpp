@@ -1,4 +1,4 @@
-// Unknown-backend-ID coverage at the C-ABI factory boundary (issue #47).
+// Unknown-backend-ID coverage at the C-ABI factory boundary.
 //
 // TRACEABILITY.md Part 2 marked Backend::initBackend's unrecognized-ID throw
 // path (src/al_backend.cpp) covered only "by inspection". These tests give the

@@ -298,11 +298,11 @@ TEST(AosKnownDefects, AsciiAosReadCurrentlyReportsZero) {
 // ===========================================================================
 // Equilibrium seed: realistic scalar + top-level timebase array + a real
 // time_slice/profiles_1d/constraints AOS, oracle = a *structural* content hash
-// (decision D5; issue #33). Flexbuffers is excluded for the same reason as the
+// Flexbuffers is excluded for the same reason as the
 // AOS matrix above (read refused within the session).
 //
-// MDSplus (issue #14) now joins this fixture as a full participant, not a
-// skipped Divergence: issue #33 made every seed path DD-4.1.1-conformant
+// MDSplus now joins this fixture as a full participant, not a
+// skipped Divergence: every seed path is now DD-4.1.1-conformant
 // (validated against the baked-from IDSDef.xml), so MDSplus resolves them
 // against its DD-baked model tree and round-trips the whole composite -- the
 // same real time_slice AOS write/read idiom test_mdsplus_unique_surface.cpp
@@ -345,7 +345,7 @@ TEST_P(EquilibriumSeedMatrix, RoundTripHashMatches) {
     std::vector<equilibrium_seed::Obs> obs;
     AL_ASSERT_OK(equilibrium_seed::read_back(pctx, &obs));
 
-    // Assert exact rank/extents field-by-field before hashing (issue #33), so a
+    // Assert exact rank/extents field-by-field before hashing, so a
     // structural drift is a precise message, not just a hash number mismatch.
     const std::vector<equilibrium_seed::Obs> expected =
         equilibrium_seed::expected_records();
@@ -367,7 +367,7 @@ TEST_P(EquilibriumSeedMatrix, RoundTripHashMatches) {
     EXPECT_EQ(al_close_pulse(pctx, CLOSE_PULSE).code, 0);
 }
 
-// --- structural-hash sensitivity (issue #33 acceptance criteria 2 & 3) ------
+// --- structural-hash sensitivity ---------------------------------------------
 // Hermetic proofs that the canonical hash catches the two structural
 // corruptions a values-only hash would miss. They operate on the production
 // expected_records()/canonical_hash() -- no backend substrate -- so they are
