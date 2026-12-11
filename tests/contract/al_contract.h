@@ -61,7 +61,7 @@ inline constexpr const char* kUnregisteredPluginName =
     "no_such_plugin_ever_registered";
 
 // ---------------------------------------------------------------------------
-// MDSplus runtime skip (TEST_STRATEGY.md D4): absent/unconfigured is skipped,
+// MDSplus runtime skip: absent/unconfigured is skipped,
 // never failed. A macro, not a function -- GTEST_SKIP() expands to a `return`
 // that must unwind the *calling* SetUp()/TEST body directly; wrapping it in an
 // ordinary function would only return from that function, leaving the caller
@@ -75,7 +75,7 @@ inline constexpr const char* kUnregisteredPluginName =
     if (!models_path || !*models_path) {                                  \
       GTEST_SKIP() << "MDSPLUS_MODELS_PATH is unset -- MDSplus "           \
                       "characterization tests are skipped, not "           \
-                      "failed (TEST_STRATEGY.md D4).";                     \
+                      "failed.";                                           \
     }                                                                      \
   } while (0)
 

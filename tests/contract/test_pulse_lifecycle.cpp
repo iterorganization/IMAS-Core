@@ -62,9 +62,9 @@ const ModeBackendCase kModeBackends[] = {
     {MEMORY_BACKEND, "Memory", /*on_disk=*/false, /*create_guards_existing=*/true},
     {ASCII_BACKEND, "ASCII", /*on_disk=*/true, /*create_guards_existing=*/false},
 #ifdef AL_CONTRACT_HAVE_MDSPLUS
-    // Confirmed empirically (issue #14): MDSplusBackend::openPulse's mode
+    // Confirmed empirically: MDSplusBackend::openPulse's mode
     // switch guards CREATE_PULSE against an existing "ids_001.tree" exactly
-    // like HDF5/Memory (src/mdsplus/mdsplus_backend.cpp:4507-4510) — no defect
+    // like HDF5/Memory — no defect
     // here, unlike ASCII's.
     {MDSPLUS_BACKEND, "Mdsplus", /*on_disk=*/true, /*create_guards_existing=*/true},
 #endif

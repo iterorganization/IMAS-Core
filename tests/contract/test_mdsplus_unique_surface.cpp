@@ -1,10 +1,10 @@
 // MDSplus-unique surface: struct-aware slice interpolation, timerange
-// resampling, segment-backed dynamic writes, timebase cache (issue #17,
-// TRACEABILITY.md Part 4's last "gap (deferred)" row).
+// resampling, segment-backed dynamic writes, timebase cache (TRACEABILITY.md
+// Part 4's last "gap (deferred)" row).
 //
 // Every other MDSplus test file joins MDSplus to a fixture that also runs on
 // HDF5/Memory/ASCII/Flexbuffers (parity) or curates real DD paths for the
-// synthetic-path shapes those fixtures can't transfer (issue #15's breadth
+// synthetic-path shapes those fixtures can't transfer (the real-path breadth
 // matrix). This file is different: it exercises behavior that has **no
 // HDF5-tier analogue at all**, because it depends on MDSplus's real
 // segment-based time-series storage model, not just its real-DD-path model
@@ -16,10 +16,10 @@
 // MDSplus's slice mode can also interpolate a whole array-of-structures
 // *element* at once: al_begin_arraystruct_action, called on a SLICE_OP
 // operation context whose target path is a real DD-conformant dynamic AOS,
-// reaches MDSplusBackend::readSliceApd (src/mdsplus/mdsplus_backend.cpp:3359)
+// reaches MDSplusBackend::readSliceApd
 // instead of the plain-leaf MDSplusBackend::readSlice. For LINEAR_INTERP with
 // the requested time strictly between two stored elements, readSliceApd
-// calls MDSplusBackend::interpolateStruct (mdsplus_backend.cpp:3675), which
+// calls MDSplusBackend::interpolateStruct, which
 // walks the whole struct recursively and interpolates every numeric leaf it
 // finds -- confirmed empirically below by writing two leaves inside the same
 // AOS element ("time" and "global_quantities/ip") and observing BOTH come
@@ -29,15 +29,15 @@
 // timebasepath="time" -- i.e. each element carries its own "time" leaf,
 // matching DD 4.1.1's own coordinate1 "time_slice(itime)/time"; confirmed by
 // walking build-mdsplus/_deps/data-dictionary-src/IDSDef.xml, the same
-// artifact issue #15 curated real paths against). This is the same path
+// artifact the real-path breadth matrix is curated against). This is the same path
 // TRACEABILITY.md's AosMatrix/EquilibriumSeedMatrix divergence notes and
 // test_mdsplus_real_paths.cpp's file header already name as the proof that
 // real DD-conformant AOS paths round-trip on MDSplus.
 //
 // --- timerange resampling -------------------------------------------------
 // Empirically, there is no unique surface here: supportsTimeRangeOperation()
-// is unconditionally false for MDSplus (mdsplus_backend.cpp:5444-5446), so
-// al_lowlevel.cpp's capability gate (al_lowlevel.cpp:1053) refuses
+// is unconditionally false for MDSplus, so al_lowlevel.cpp's capability gate
+// refuses
 // al_begin_timerange_action with LOWLEVEL_ERR before the backend is ever
 // reached -- already pinned as parity by
 // CapabilityMatrix.TimeRangeReadPositiveOrRefused/Mdsplus
@@ -49,18 +49,18 @@
 //
 // --- segment-backed dynamic writes -----------------------------------------
 // MDSplusBackend::beginWriteArraystruct dispatches to
-// MDSplusBackend::writeDynamicApd (mdsplus_backend.cpp:2688) with its `append`
+// MDSplusBackend::writeDynamicApd with its `append`
 // parameter set to true specifically when the enclosing operation is a
-// SLICE_OP against a real timebase-carrying AOS (mdsplus_backend.cpp:5257,
-// 5264,5317,5324) -- as opposed to the whole-container rewrite a GLOBAL_OP
-// write does (mdsplus_backend.cpp:5243,5245,5292,5295, the form the
+// SLICE_OP against a real timebase-carrying AOS (see MDSplusBackend::endAction)
+// -- as opposed to the whole-container rewrite a GLOBAL_OP
+// write does (same function, the form the
 // struct-aware-interpolation/timebase-cache tests above use to seed their
 // fixtures). This is the ABI-observable manifestation of "segment-backed
 // dynamic write": al_begin_slice_action(WRITE_OP, UNDEFINED_TIME) +
 // al_begin_arraystruct_action, called once per new element, appends that
 // element's serialized MDSplus::Apd as one more segment on the AOS node (the
-// same per-segment storage readDynamicApd/getApdSliceAt already walk on read,
-// mdsplus_backend.cpp:3158,3293) -- confirmed below by appending kN elements
+// same per-segment storage readDynamicApd/getApdSliceAt already walk on read)
+// -- confirmed below by appending kN elements
 // one WRITE session at a time and reading every one of them back
 // independently, in contrast to HDF5's scalar slice-append defect
 // (Hdf5SliceAppend.OnlyLastAppendedSlicePersists_CurrentBehavior,
@@ -83,17 +83,16 @@
 //
 // --- timebase cache --------------------------------------------------------
 // MDSplusBackend keeps a per-node cache of computed segment/timebase-index
-// mappings (segmentIdxMap, mdsplus_backend.h:283), populated on first use by
-// getSegmentIdxFromSliceIdx (mdsplus_backend.cpp:3221) and consulted again by
+// mappings (segmentIdxMap, mdsplus_backend.h), populated on first use by
+// getSegmentIdxFromSliceIdx and consulted again by
 // every subsequent getApdSliceAt call -- e.g. the two lookups a single
 // LINEAR_INTERP struct-aware slice read needs (sliceIdx and sliceIdx1) reuse
 // the one cached vector rather than recomputing it twice. Grepping every
 // touch site shows it is invalidated unconditionally (a whole-map clear, not
 // scoped to the written node) at the *start* of every write dispatch
-// (MDSplusBackend::writeData, mdsplus_backend.cpp:4577;
-// MDSplusBackend::beginWriteArraystruct, mdsplus_backend.cpp:4634) and again
-// at the *end* of an AOS write (mdsplus_backend.cpp:5342) and at
-// MDSplusBackend::deleteData (mdsplus_backend.cpp:2141) -- so no write path
+// (MDSplusBackend::writeData; MDSplusBackend::beginWriteArraystruct) and
+// again at the *end* of an AOS write (MDSplusBackend::endAction) and at
+// MDSplusBackend::deleteData -- so no write path
 // through the C ABI can leave a stale segment map for a later read to
 // consult. The test below is this finding's characterization: it warms the
 // cache with a slice-interpolated read, forces an intervening write (both an
@@ -259,12 +258,12 @@ TEST(MdsplusTimerangeResampling, RefusedWithNoUniqueSurface) {
                                               UNDEFINED_INTERP, &op);
     EXPECT_NE(s.code, 0)
         << "supportsTimeRangeOperation() is unconditionally false for "
-           "MDSplus (mdsplus_backend.cpp:5444-5446) -- there is no MDSplus "
+           "MDSplus -- there is no MDSplus "
            "timerange-resampling surface to characterize; time-dependent "
            "reads go through slice mode instead, see "
            "MdsplusStructAwareSliceInterpolation above";
     EXPECT_EQ(s.code, LOWLEVEL_ERR)
-        << "documented refusal is LOWLEVEL_ERR (al_lowlevel.cpp:1053), same "
+        << "documented refusal is LOWLEVEL_ERR, same "
            "as every other non-HDF5 always-on backend";
 
     al_close_pulse(pctx, CLOSE_PULSE);
@@ -274,18 +273,17 @@ TEST(MdsplusTimerangeResampling, RefusedWithNoUniqueSurface) {
 // Segment-backed dynamic writes: incremental AOS appends all persist.
 // ===========================================================================
 // MDSplusBackend::beginWriteArraystruct dispatches to
-// MDSplusBackend::writeDynamicApd (mdsplus_backend.cpp:2688) with its `append`
+// MDSplusBackend::writeDynamicApd with its `append`
 // parameter set to `true` specifically when the enclosing operation context
 // is a SLICE_OP whose target is a real timebase-carrying AOS
-// (mdsplus_backend.cpp:5257,5264,5317,5324 -- contrasted with the `false`/
-// whole-rewrite form the GLOBAL_OP writes at mdsplus_backend.cpp:5243,5245,
-// 5292,5295 use, and the one this file's struct-aware-interpolation /
+// (MDSplusBackend::endAction -- contrasted with the `false`/
+// whole-rewrite form the GLOBAL_OP writes use there, and the one this file's struct-aware-interpolation /
 // timebase-cache tests above use). This is the ABI-observable manifestation
 // of "segment-backed dynamic write": al_begin_slice_action(WRITE_OP,
 // UNDEFINED_TIME) + al_begin_arraystruct_action, called once per new element,
 // appends that element's serialized MDSplus::Apd as one more segment onto the
 // AOS node (the same per-segment storage readDynamicApd/getApdSliceAt walk on
-// read, mdsplus_backend.cpp:3158,3293) -- rather than the whole-container
+// read) -- rather than the whole-container
 // rewrite a GLOBAL write does. Confirmed below by appending kN elements one
 // session at a time and reading every one of them back independently, in
 // contrast to HDF5's scalar slice-append defect
@@ -376,7 +374,7 @@ TEST_F(MdsplusSegmentBackedWrites, AppendedElementsAllPersist) {
 }
 
 // Backs the claim in AppendedElementsAllPersist's setup comment with its own
-// assertion (D2: don't freeze an empirical finding as an unpinned comment) --
+// assertion (don't leave an empirical finding as an unpinned comment) --
 // a divergence, not a defect: appending the very first element of a
 // brand-new AOS via SLICE_OP has no existing segment to extend, and MDSplus
 // refuses gracefully (a caught, returned error, not a crash) rather than
@@ -406,9 +404,9 @@ TEST_F(MdsplusSegmentBackedWrites, FirstElementCannotBeAppendedViaSliceAction) {
 }
 
 // ---------------------------------------------------------------------------
-// KNOWN DEFECT (decision D2), discovered while characterizing segment-backed
+// KNOWN DEFECT, discovered while characterizing segment-backed
 // writes above: MDSplusBackend::writeData's SLICE_OP branch
-// (mdsplus_backend.cpp:4586-4591) dereferences `size[0]` unconditionally --
+// dereferences `size[0]` unconditionally --
 //     case alconst::slice_op:
 //       if(size[0] > 1) writeTimedData(...); else writeSlice(...);
 // -- but the C ABI passes `size == nullptr` for any dim=0 (scalar) write
@@ -457,7 +455,7 @@ TEST(MdsplusSliceWriteKnownDefectsDeath,
     GTEST_FLAG_SET(death_test_style, "threadsafe");
     ASSERT_DEATH(write_scalar_within_slice_action(), ".*")
         << "expected a scalar write inside a SLICE_OP action to crash "
-           "MDSplus (mdsplus_backend.cpp:4586-4591 dereferences size[0] "
+           "MDSplus (MDSplusBackend::writeData dereferences size[0] "
            "unconditionally, but the C ABI passes size=nullptr for dim=0). "
            "If it no longer crashes, enable "
            "MdsplusSliceWriteKnownDefects.DISABLED_ScalarWriteWithinSliceActionSucceeds";
@@ -521,8 +519,7 @@ TEST(MdsplusTimebaseCache, SurvivesInterveningWritesWithoutStaleness) {
     ASSERT_EQ(linear_interp_ip_at(1.5), 15.0);
 
     // --- an unrelated GLOBAL write elsewhere in the same pulse clears the
-    // whole-map cache unconditionally (MDSplusBackend::writeData,
-    // mdsplus_backend.cpp:4577-4578) ------------------------------------------
+    // whole-map cache unconditionally (MDSplusBackend::writeData) -----------
     {
         int op = -1;
         AL_ASSERT_OK(al_begin_global_action(pctx, kIds, "", WRITE_OP, &op));
@@ -542,12 +539,12 @@ TEST(MdsplusTimebaseCache, SurvivesInterveningWritesWithoutStaleness) {
     // MdsplusSegmentBackedWrites above confirms -- a second GLOBAL write of a
     // fresh N-element AOS does NOT replace what is already stored: writeDynamicApd
     // computes its next slice index by walking the existing segments
-    // regardless of the `append` flag (mdsplus_backend.cpp:2746-2776), so it
+    // regardless of the `append` flag, so it
     // would instead produce a non-monotonic five-element timebase
     // {1,2,1,2,3} and corrupt the interpolation oracle below for reasons
     // unrelated to the cache). The append also clears the cache, via
-    // MDSplusBackend::beginWriteArraystruct (mdsplus_backend.cpp:4634) and
-    // again at the end of the AOS write (mdsplus_backend.cpp:5342) ----------
+    // MDSplusBackend::beginWriteArraystruct and again at the end of the AOS
+    // write (MDSplusBackend::endAction) -------------------------------------
     {
         int op = -1;
         AL_ASSERT_OK(al_begin_slice_action(pctx, kIds, WRITE_OP, UNDEFINED_TIME,

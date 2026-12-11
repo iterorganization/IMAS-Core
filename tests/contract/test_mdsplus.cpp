@@ -1,18 +1,17 @@
-// MDSplus tracer-bullet round trip (issue #13, TRACEABILITY.md Part 4 row 1).
+// MDSplus tracer-bullet round trip (TRACEABILITY.md Part 4 row 1).
 //
 // Proves the whole MDSplus characterization machine end-to-end before any
-// behavioral breadth is attempted (TEST_STRATEGY.md §4, issue #12's
-// vertical-slice-1 scoping note): one equilibrium scalar round-trips through
+// behavioral breadth is attempted: one equilibrium scalar round-trips through
 // the public C ABI against a real MDSplus tree baked from DD 4.1.1
 // (AL_BUILD_MDSPLUS_MODELS=ON, see docker/mdsplus/). Reuses the real DD path
 // and value from equilibrium_seed.h rather than inventing a new one, since
-// MDSplus resolves paths against its model tree (issue #12 Q2) and cannot
+// MDSplus resolves paths against its model tree and cannot
 // take the synthetic opaque paths RoundTrip/RoundTripMatrix use.
 //
 // Build-gated by AL_CONTRACT_HAVE_MDSPLUS (defined in CMakeLists.txt only
 // when AL_BACKEND_MDSPLUS=ON) so the file compiles out entirely otherwise;
-// runtime-skipped (GTEST_SKIP()) when MDSPLUS_MODELS_PATH is unset, per
-// TEST_STRATEGY D4 — absent/skipped, never failed.
+// runtime-skipped (GTEST_SKIP()) when MDSPLUS_MODELS_PATH is unset —
+// absent/skipped, never failed.
 #ifdef AL_CONTRACT_HAVE_MDSPLUS
 
 #include "al_contract.h"
