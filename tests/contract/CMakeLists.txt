@@ -258,11 +258,11 @@ endif()
 # assigns each test its complete, final label list instead.
 gtest_discover_tests(contract_tests)
 
-# Bake the generated registration file's path into the labeler. A single
-# discovery pass for contract_tests means GoogleTest writes
-# "contract_tests[1]_tests.cmake".
-set(_AL_CONTRACT_DISCOVERED_TESTS_FILE
-    "${CMAKE_CURRENT_BINARY_DIR}/contract_tests[1]_tests.cmake")
+# Bake the pattern of the generated registration file into the labeler.
+# GoogleTest names it "contract_tests[1]_tests.cmake" up to CMake 4.2 and
+# "contract_tests_<hash>_tests.cmake" in CMake 4.5, so match both.
+set(_AL_CONTRACT_DISCOVERED_TESTS_GLOB
+    "${CMAKE_CURRENT_BINARY_DIR}/contract_tests*_tests.cmake")
 configure_file(assign_contract_labels.cmake.in assign_contract_labels.cmake @ONLY)
 set_property(DIRECTORY APPEND PROPERTY TEST_INCLUDE_FILES
   "${CMAKE_CURRENT_BINARY_DIR}/assign_contract_labels.cmake")
