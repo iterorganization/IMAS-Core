@@ -20,14 +20,18 @@
 # The if/elseif chain makes the partition disjoint by construction: exactly
 # one branch fires per test.
 #
-# This file parses exactly the single discovery pass's output; if another
-# gtest_discover_tests call is ever added for contract_tests, add its
-# generated "_tests.cmake" file here.
+# This file parses every discovery file GoogleTest wrote for contract_tests,
+# found by pattern because its name changes across CMake versions. Finding
+# none is an error: it used to leave every test unlabeled, silently.
 
-set(_al_contract_tests_file "@_AL_CONTRACT_DISCOVERED_TESTS_FILE@")
+file(GLOB _al_contract_tests_files "@_AL_CONTRACT_DISCOVERED_TESTS_GLOB@")
 
-if(EXISTS "${_al_contract_tests_file}")
-  file(STRINGS "${_al_contract_tests_file}" _al_add_test_lines REGEX "^add_test")
+if(_al_contract_tests_files)
+  set(_al_add_test_lines "")
+  foreach(_al_file IN LISTS _al_contract_tests_files)
+    file(STRINGS "${_al_file}" _al_file_lines REGEX "^add_test")
+    list(APPEND _al_add_test_lines ${_al_file_lines})
+  endforeach()
   foreach(_al_line IN LISTS _al_add_test_lines)
     # The generated add_test name quoting is version-dependent: bracket
     # arguments ("add_test([=[Name]=] ...", CMake >= ~3.22), double quotes for
@@ -92,5 +96,9 @@ if(EXISTS "${_al_contract_tests_file}")
     endif()
   endforeach()
   unset(_al_add_test_lines)
+  unset(_al_file_lines)
+else()
+  message(FATAL_ERROR "assign_contract_labels.cmake: no GoogleTest discovery "
+    "file matches @_AL_CONTRACT_DISCOVERED_TESTS_GLOB@ (is contract_tests built?)")
 endif()
-unset(_al_contract_tests_file)
+unset(_al_contract_tests_files)
