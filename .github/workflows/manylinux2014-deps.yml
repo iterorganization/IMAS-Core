@@ -32,9 +32,10 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  IMAGE: ghcr.io/iterorganization/imas-core-deps
-  # Pinned release tag (not "latest"), change this as well as BASE_IMAGE 
-  # (should match) in ci/manylinux2014/Dockerfile to trigger a new image build.
+  IMAGE: ghcr.io/iterorganization/imas-core-deps-manylinux2014
+  # Single source of truth for the base image version. Pinned to a dated tag,
+  # not "latest": bump it here and the next run builds a new image. The
+  # Dockerfile has no default and is always given this value by the workflow.
   BASE_REF: quay.io/pypa/manylinux2014_x86_64:2026.11.27-1
 
 jobs:
@@ -78,7 +79,7 @@ jobs:
               cat ci/manylinux2014/Dockerfile ci/manylinux2014/build-deps.sh
             } | sha256sum | cut -c1-12
           )
-          echo "name=manylinux2014-sha-$hash" >> "$GITHUB_OUTPUT"
+          echo "name=sha-$hash" >> "$GITHUB_OUTPUT"
 
       - name: Check whether the image already exists
         id: exists
@@ -120,7 +121,7 @@ jobs:
               || github.event_name == 'schedule')
         run: |
           docker buildx imagetools create \
-            --tag "$IMAGE:manylinux2014-latest" \
+            --tag "$IMAGE:latest" \
             "$IMAGE:${{ steps.tag.outputs.name }}"
 
       - name: Summary
