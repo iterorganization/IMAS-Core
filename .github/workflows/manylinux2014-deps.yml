@@ -33,8 +33,9 @@ concurrency:
 
 env:
   IMAGE: ghcr.io/iterorganization/imas-core-deps
-  # Pinned release tag (not "latest"), change this as well as BASE_IMAGE 
-  # (should match) in ci/manylinux2014/Dockerfile to trigger a new image build.
+  # Single source of truth for the base image version. Pinned to a dated tag,
+  # not "latest": bump it here and the next run builds a new image. The
+  # Dockerfile has no default and is always given this value by the workflow.
   BASE_REF: quay.io/pypa/manylinux2014_x86_64:2026.11.27-1
 
 jobs:

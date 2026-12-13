@@ -9,10 +9,12 @@
 # needs a UDA build of its own; bumping UDA_VERSION in build-deps.sh changes
 # the image's content tag.
 #
-# BASE_IMAGE is passed by .github/workflows/manylinux2014-deps.yml as a
-# manifest digest, so the same Dockerfile always builds the same dependencies.
+# BASE_IMAGE is passed by .github/workflows/manylinux2014-deps.yml, which holds
+# the pinned release tag (resolved there to a manifest digest). It is the single
+# source of truth for the base image version. A local build must pass it too:
+#   docker build --build-arg BASE_IMAGE=quay.io/pypa/manylinux2014_x86_64:<tag> .
 
-ARG BASE_IMAGE=quay.io/pypa/manylinux2014_x86_64:2026.11.27-1
+ARG BASE_IMAGE
 FROM ${BASE_IMAGE}
 
 # CentOS 7 is end-of-life: point yum at the vault mirror before using it.
