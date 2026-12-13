@@ -72,10 +72,10 @@ jobs:
             cibw_platform: linux
             cibw_archs: x86_64
             platform_id: manylinux_x86_64
-            manylinux_image: quay.io/pypa/manylinux2014_x86_64
+            manylinux_image: ghcr.io/iterorganization/imas-core-deps-manylinux2014:latest
             # We override the numpy version constraint for this old OS to numpy<2.5.1, as numpy 2.5.1
             # introduced the GCC 10.3 requirement, whereas this manylinux image is built with GCC 10.2.1.
-            # See CIBW_BEFORE_ALL_LINUX below, where this constraints txt file is written.
+            # CIBW_BEFORE_ALL_LINUX copies the constraint into the container.
             cibw_build_frontend: "build; args: --dependency-constraints-txt /tmp/numpy-constraints.txt"
             cibw_environment_linux: >-
               CMAKE_GENERATOR="Unix Makefiles"
@@ -293,10 +293,13 @@ jobs:
         # manylinux_x86_64, so the platform id alone is not unique. Use the
         # last component of the manylinux image name (manylinux2014_x86_64,
         # manylinux_2_28_x86_64, ...); macOS entries have no image and fall
-        # back to the platform id.
+        # back to the platform id. Drop a floating :latest tag and replace
+        # image tag colons for artifact names.
         run: |
           image="${{ matrix.manylinux_image || matrix.platform_id }}"
-          echo "suffix=${image##*/}" >> "$GITHUB_OUTPUT"
+          suffix="${image##*/}"
+          suffix="${suffix%:latest}"
+          echo "suffix=${suffix//:/-}" >> "$GITHUB_OUTPUT"
 
       - name: Restore cibuildwheel cache
         id: cache
@@ -324,14 +327,15 @@ jobs:
           CIBW_SKIP: "cp31?t-*"  # Skip free-threading builds (not supported yet)
 
           # Install system libraries
-          # NOTE: manylinux2014 is CentOS 7 based and needs source builds for
-          # newer C++ dependencies that are not available from the base repos.
+          # NOTE: the custom manylinux2014 image already contains the dependencies.
           # See https://github.com/ukaea/UDA/blob/main/.github/workflows/build_wheels.yml
           # NOTE: manylinux_2_28 is AlmaLinux 8 based and can use newer RPMs.
           # NOTE: MDSplus RPMs are only distributed for x86_64, skip on other
           # architectures (the MDSplus backend is OFF for wheel builds anyway)
           CIBW_BEFORE_ALL_LINUX: |
-            if [ "${{ matrix.manylinux_image }}" = "quay.io/pypa/manylinux2014_x86_64" ]; then
+            if [ "${{ matrix.manylinux_image }}" = "ghcr.io/iterorganization/imas-core-deps-manylinux2014:latest" ]; then
+              cp /project/ci/manylinux2014/numpy-constraints.txt /tmp/numpy-constraints.txt;
+            elif [ "${{ matrix.manylinux_image }}" = "quay.io/pypa/manylinux2014_x86_64" ]; then
               sed -i 's/mirrorlist/#mirrorlist/g' /etc/yum.repos.d/CentOS-* >&2;
               sed -i 's|#baseurl=http://mirror.centos.org|baseurl=http://vault.centos.org|g' /etc/yum.repos.d/CentOS-* >&2;
               yum update -y >&2;
@@ -381,13 +385,15 @@ jobs:
               dnf -y install libxslt >&2;
               dnf -y install hdf5-devel >&2;
             fi;
-            curl -LO https://github.com/ukaea/UDA/archive/refs/tags/${{matrix.UDA_REF}}.tar.gz  >&2;
-            tar zxf ${{matrix.UDA_REF}}.tar.gz  >&2;
-            cd UDA-${{matrix.UDA_REF}}  >&2;
-            cmake -B build . --trace --debug-find -Wno-deprecated -DBUILD_SHARED_LIBS:BOOL=ON -DSSLAUTHENTICATION:BOOL=ON -DCLIENT_ONLY:BOOL=ON -DENABLE_CAPNP:BOOL=ON >&2  >&2;
-            cmake --build build --target install >&2  >&2;
-            cmake --install build >&2  >&2;
-            cd ..  >&2;
+            if [ "${{ matrix.manylinux_image }}" != "ghcr.io/iterorganization/imas-core-deps-manylinux2014:latest" ]; then
+              curl -LO https://github.com/ukaea/UDA/archive/refs/tags/${{matrix.UDA_REF}}.tar.gz  >&2;
+              tar zxf ${{matrix.UDA_REF}}.tar.gz  >&2;
+              cd UDA-${{matrix.UDA_REF}}  >&2;
+              cmake -B build . --trace --debug-find -Wno-deprecated -DBUILD_SHARED_LIBS:BOOL=ON -DSSLAUTHENTICATION:BOOL=ON -DCLIENT_ONLY:BOOL=ON -DENABLE_CAPNP:BOOL=ON >&2  >&2;
+              cmake --build build --target install >&2  >&2;
+              cmake --install build >&2  >&2;
+              cd ..  >&2;
+            fi;
           CIBW_CONFIG_SETTINGS: >
             cmake.define.${{ matrix.AL_BACKEND_HDF5 }}
             cmake.define.${{ matrix.AL_BACKEND_MDSPLUS }}
