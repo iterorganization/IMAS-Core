@@ -1,9 +1,9 @@
-# MDSplus characterization environment (issue #13, tracer bullet for #12).
+# MDSplus characterization environment.
 #
 # aarch64 (native on Apple Silicon) image that bakes a DD-4.1.1 MDSplus model
 # tree and builds the contract suite with AL_BACKEND_MDSPLUS=ON. See
 # docker/mdsplus/README.md for the characterization-discovered deviation from
-# the issue's ubuntu:22.04 starting point (no arm64 MDSplus .debs exist for
+# the originally planned ubuntu:22.04 base (no arm64 MDSplus .debs exist for
 # Ubuntu 22; Ubuntu 24 is the first LTS with an arm64 repo) and for the run
 # recipe.
 FROM ubuntu:24.04
