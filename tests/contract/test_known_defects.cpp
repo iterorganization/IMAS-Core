@@ -1,20 +1,19 @@
 // Known-defect contract tests — the expected-fail mechanism proof.
 //
-// Decision D2 (TEST_STRATEGY.md): for a genuine defect we write the test for
+// For a genuine defect we write the test for
 // the *correct* behavior and mark it expected-fail, never freezing the bug as
 // if it were the spec. When someone fixes the defect the expected-fail flips to
 // pass — a signal, not a regression.
 //
 // Scaffold defect: al_setvalue_*_parameter_plugin called with an *unregistered*
 // plugin name crashes instead of returning an error.
-//   FUNCTIONALITY_INVENTORY.md:410-417
-//   src/al_lowlevel.cpp:453-457  (llpluginsStore[name] default-constructs an
+//   LLplugin::setvalueParameterPlugin (llpluginsStore[name] default-constructs an
 //   LLplugin with al_plugin == NULL, then dereferences it — an uncatchable
 //   null-pointer dereference the surrounding try/catch cannot convert to an
 //   al_status_t failure).
 //
-// GoogleTest was chosen over Catch2 precisely for this class of defect
-// (decision D3): the crash would take down an in-process runner, so we isolate
+// GoogleTest was chosen over Catch2 precisely for this class of defect:
+// the crash would take down an in-process runner, so we isolate
 // it in a death test.
 
 #include "al_contract.h"
@@ -46,7 +45,7 @@ TEST(KnownDefects, DISABLED_SetValueIntScalarUnregisteredPluginReturnsError) {
     al_status_t s =
         al_setvalue_int_scalar_parameter_plugin("param", 1, kUnregistered);
     // The correct contract: report the unknown plugin as an error, like the
-    // registration checks the other Cluster-3 calls perform.
+    // registration checks the other plugin-management calls perform.
     EXPECT_NE(s.code, 0)
         << "setting a parameter on an unregistered plugin must return an "
            "error, not crash";
@@ -68,18 +67,17 @@ TEST(KnownDefectsDeath, SetValueIntScalarUnregisteredPluginCurrentlyCrashes) {
             al_setvalue_int_scalar_parameter_plugin("param", 1, kUnregistered);
         },
         ::testing::KilledBySignal(SIGSEGV), ".*")
-        << "expected the unregistered-plugin null-deref (see "
-           "FUNCTIONALITY_INVENTORY.md:410). If this no longer dies by SIGSEGV, "
+        << "expected the unregistered-plugin null-deref. "
+           "If this no longer dies by SIGSEGV, "
            "the defect was likely fixed — enable "
            "KnownDefects.SetValueIntScalarUnregisteredPluginReturnsError.";
 }
 
 // ---------------------------------------------------------------------------
 // Same null-deref defect, double-scalar variant.
-// FUNCTIONALITY_INVENTORY.md:399-417 lists all three setvalue variants as
-// sharing the crash: they all funnel into LLplugin::setvalueParameterPlugin,
+// All three setvalue variants share the crash: they all funnel into LLplugin::setvalueParameterPlugin,
 // whose `llpluginsStore[plugin_name]` default-constructs a null-al_plugin entry
-// for an unknown key and dereferences it. (src/al_lowlevel.cpp:453-457.)
+// for an unknown key and dereferences it.
 // ---------------------------------------------------------------------------
 
 TEST(KnownDefects, DISABLED_SetValueDoubleScalarUnregisteredPluginReturnsError) {
@@ -98,8 +96,8 @@ TEST(KnownDefectsDeath, SetValueDoubleScalarUnregisteredPluginCurrentlyCrashes) 
                                                        kUnregistered);
         },
         ::testing::KilledBySignal(SIGSEGV), ".*")
-        << "expected the unregistered-plugin null-deref (double variant, see "
-           "FUNCTIONALITY_INVENTORY.md:410). If this no longer dies by SIGSEGV, "
+        << "expected the unregistered-plugin null-deref (double variant). "
+           "If this no longer dies by SIGSEGV, "
            "enable KnownDefects."
            "SetValueDoubleScalarUnregisteredPluginReturnsError.";
 }
@@ -127,8 +125,8 @@ TEST(KnownDefectsDeath, SetValueGenericUnregisteredPluginCurrentlyCrashes) {
                                          &value, kUnregistered);
         },
         ::testing::KilledBySignal(SIGSEGV), ".*")
-        << "expected the unregistered-plugin null-deref (generic variant, see "
-           "FUNCTIONALITY_INVENTORY.md:410). If this no longer dies by SIGSEGV, "
+        << "expected the unregistered-plugin null-deref (generic variant). "
+           "If this no longer dies by SIGSEGV, "
            "enable KnownDefects.SetValueGenericUnregisteredPluginReturnsError.";
 }
 

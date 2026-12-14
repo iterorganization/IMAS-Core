@@ -40,8 +40,8 @@ build-backend = "scikit_build_core.build"
 # build-verbosity = 1
 # CIBW_CONFIG_SETTINGS = "cmake.args='--debug-output'"
 # Default build configuration (can be overridden by CIBW_BUILD env var in workflows)
-# The GitHub Actions workflow builds for Python 3.9, 3.10, 3.11, 3.12, and 3.13 via matrix strategy
-build = "cp39-* cp310-* cp311-* cp312-* cp313-*"
+# The GitHub Actions workflow builds for Python 3.9, 3.10, 3.11, 3.12, 3.13, 3.14, and 3.15 via matrix strategy
+build = "cp39-* cp310-* cp311-* cp312-* cp313-* cp314-* cp315-*"
 # Skip 32-bit builds
 skip = ["*-win32", "*-manylinux_i686"]
 
@@ -64,7 +64,7 @@ repair-wheel-command = "bash ./ci/wheels/repair_windows.sh {wheel} {dest_dir}"
 [tool.cibuildwheel.macos.environment]
 CMAKE_PREFIX_PATH = "/tmp/imas-core-install:/opt/homebrew:/usr/local"
 PKG_CONFIG_PATH = "/tmp/imas-core-install/lib/pkgconfig:/opt/homebrew/lib/pkgconfig:/usr/local/lib/pkgconfig"
-MACOSX_DEPLOYMENT_TARGET = "14.0"
+MACOSX_DEPLOYMENT_TARGET = { env = "MACOSX_DEPLOYMENT_TARGET", default = "15.0" }
 AL_BACKEND_HDF5 = { env = "AL_BACKEND_HDF5", default = "ON" }
 AL_BACKEND_UDA = { env = "AL_BACKEND_UDA", default = "ON" }
 AL_BACKEND_MDSPLUS = { env = "AL_BACKEND_MDSPLUS", default = "OFF" }
@@ -84,6 +84,7 @@ AL_BACKEND_MDSPLUS = { env = "AL_BACKEND_MDSPLUS", default = "OFF" }
 AL_BUILD_MDSPLUS_MODELS = { env = "AL_BUILD_MDSPLUS_MODELS", default = "OFF" }
 AL_PYTHON_BINDINGS = "ON"
 AL_USE_INSTALLED_CORE = { env = "AL_USE_INSTALLED_CORE", default = "OFF" }
+AL_BUNDLE_RUNTIME_DEPS = { env = "AL_BUNDLE_RUNTIME_DEPS", default = "ON" }
 DOWNLOAD_DEPENDENCIES = { env = "DOWNLOAD_DEPENDENCIES", default = "ON" }
 DD_GIT_REPOSITORY = { env = "DD_GIT_REPOSITORY", default = "EMPTY" }
 DD_VERSION = { env = "DD_VERSION", default = "EMPTY" }
