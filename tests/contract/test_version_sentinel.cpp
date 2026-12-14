@@ -1,6 +1,6 @@
 // Version sentinel contract test — the tripwire for accidental DD-awareness.
 //
-// TEST_STRATEGY.md decision D5 + issue #5: the core must treat
+// The core must treat
 // `ids_properties/version_put/data_dictionary` as ordinary opaque string data.
 // It is the field the HLI uses to record which DD version wrote the data, but
 // per CLAUDE.md the core interprets no DD version anywhere — it stores what it
@@ -8,7 +8,7 @@
 // obviously-fake version string comes back byte-for-byte, AND getDDVersion()
 // stays the deprecated sentinel, so any future move to version-awareness shows
 // up here as a deliberate, visible change rather than an accident (this is the
-// current-behavior test that Task 3's version-negotiation work will watch).
+// current-behavior test that any future version-negotiation work will watch).
 //
 // Runs on Memory (hermetic, unit-ish) and HDF5 (the real on-disk path): the
 // non-interpretation property is backend-independent, so proving it on both
@@ -36,7 +36,7 @@ constexpr const char* kVersionPutPath =
 constexpr const char* kFakeVersion = "9.9.9-sentinel-not-a-real-dd";
 
 // The compile-time value getDDVersion() must keep returning regardless of what
-// version string is stored (include/al_defs.h.in:57; test_introspection.cpp
+// version string is stored (DD_VERSION in include/al_defs.h.in; test_introspection.cpp
 // cross-checks it against the DD_VERSION macro).
 constexpr const char* kDeprecatedSentinel = "!!DEPRECATED!!";
 

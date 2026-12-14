@@ -1,17 +1,16 @@
-// Structured-data contract tests (issue #4 / TEST_STRATEGY.md §4 step 2).
+// Structured-data contract tests.
 //
-// Covers what the round-trip matrix (issue #3) and capability-gated suite
-// (issue #6) deliberately left as gaps: arrays-of-structures (top-level +
+// Covers what the round-trip matrix and capability-gated suite
+// deliberately left as gaps: arrays-of-structures (top-level +
 // nested), al_delete_data at its three documented granularities,
 // al_get_occurrences, and the realistic equilibrium-seed round trip.
 //
-// Per D2, the FUNCTIONALITY_INVENTORY / issue citation for every DISABLED_
-// expected-fail below lives in TRACEABILITY.md (xfail bookkeeping table).
+// Every DISABLED_ expected-fail below is paired with a current-behavior
+// tripwire and listed in TRACEABILITY.md (xfail bookkeeping table).
 //
 // Same idioms as the existing suite: al_contract.h for the fixture/generator
 // layer, a per-file backend-capability table + TEST_P (test_capability_gated.cpp),
-// and local DISABLED_/tripwire pairs for genuine defects, never frozen as spec
-// (decision D2).
+// and local DISABLED_/tripwire pairs for genuine defects, never frozen as spec.
 //
 // This is characterization work, not new product code: every "positive" test
 // below asserts real, already-shipped C-ABI behavior; every DISABLED_/tripwire
@@ -51,12 +50,12 @@ constexpr const char* kIds = "magnetics";
 // READ side always reports size 0, for any AOS, regardless of what was
 // written — confirmed empirically and traced to AsciiBackend::beginAction
 // (READ_OP) consuming the *entire* file into a random-access lookup map
-// (`curcontent_map`, ascii_backend.cpp:213-235) before returning, which
+// (`curcontent_map`) before returning, which
 // leaves the sequential stream position at EOF. beginReadArraystructAction's
-// AOS-size lookup (ascii_backend.cpp:656-682) depends on that same sequential
+// AOS-size lookup (AsciiBackend::beginArraystructAction) depends on that same sequential
 // position via `getline`, so it always finds nothing. See AosKnownDefects
 // below for the paired DISABLED_/tripwire.
-// MDSplus is a Divergence, not a defect (issue #14): unlike every other
+// MDSplus is a Divergence, not a defect: unlike every other
 // backend here, it resolves paths against a real DD-baked model tree, so
 // this fixture's synthetic field names ("elements"/"val", "outer"/"inner")
 // have no corresponding node. Confirmed empirically: al_begin_arraystruct_action
@@ -65,7 +64,7 @@ constexpr const char* kIds = "magnetics";
 // "%TREE-W-NNF, Node Not Found". Real DD-conformant AOS paths (e.g.
 // equilibrium/time_slice/global_quantities/ip) round-trip through this exact
 // same begin/write/iterate/end sequence without error — this is a structural
-// requirement of MDSplus's storage model (issue #12 Q2), not a bug, so it is
+// requirement of MDSplus's storage model, not a bug, so it is
 // not paired with a DISABLED_/tripwire like KnownDefect. See TRACEABILITY.md
 // Part 4.
 enum class AosExpect { RoundTrip, Refused, KnownDefect, Divergence };
@@ -115,7 +114,7 @@ TEST_P(AosMatrix, TopLevelWriteIterateRead) {
     }
     if (b.expect == AosExpect::Divergence) {
         GTEST_SKIP() << b.name << " requires real DD-conformant AOS paths "
-                        "(issue #12 Q2) -- this fixture's synthetic field "
+                        "-- this fixture's synthetic field "
                         "names are refused, not a defect. See "
                         "TRACEABILITY.md Part 4.";
     }
@@ -173,7 +172,7 @@ TEST_P(AosMatrix, NestedWriteIterateRead) {
     }
     if (b.expect == AosExpect::Divergence) {
         GTEST_SKIP() << b.name << " requires real DD-conformant AOS paths "
-                        "(issue #12 Q2) -- this fixture's synthetic field "
+                        "-- this fixture's synthetic field "
                         "names are refused, not a defect. See "
                         "TRACEABILITY.md Part 4.";
     }
@@ -247,7 +246,7 @@ INSTANTIATE_TEST_SUITE_P(
     });
 
 // ---------------------------------------------------------------------------
-// ASCII AOS-read known defect (decision D2): correct-contract DISABLED_ test
+// ASCII AOS-read known defect: correct-contract DISABLED_ test
 // paired with a current-behavior tripwire.
 // ---------------------------------------------------------------------------
 int ascii_aos_read_reported_size() {
@@ -298,11 +297,11 @@ TEST(AosKnownDefects, AsciiAosReadCurrentlyReportsZero) {
 // ===========================================================================
 // Equilibrium seed: realistic scalar + top-level timebase array + a real
 // time_slice/profiles_1d/constraints AOS, oracle = a *structural* content hash
-// (decision D5; issue #33). Flexbuffers is excluded for the same reason as the
+// Flexbuffers is excluded for the same reason as the
 // AOS matrix above (read refused within the session).
 //
-// MDSplus (issue #14) now joins this fixture as a full participant, not a
-// skipped Divergence: issue #33 made every seed path DD-4.1.1-conformant
+// MDSplus now joins this fixture as a full participant, not a
+// skipped Divergence: every seed path is now DD-4.1.1-conformant
 // (validated against the baked-from IDSDef.xml), so MDSplus resolves them
 // against its DD-baked model tree and round-trips the whole composite -- the
 // same real time_slice AOS write/read idiom test_mdsplus_unique_surface.cpp
@@ -345,7 +344,7 @@ TEST_P(EquilibriumSeedMatrix, RoundTripHashMatches) {
     std::vector<equilibrium_seed::Obs> obs;
     AL_ASSERT_OK(equilibrium_seed::read_back(pctx, &obs));
 
-    // Assert exact rank/extents field-by-field before hashing (issue #33), so a
+    // Assert exact rank/extents field-by-field before hashing, so a
     // structural drift is a precise message, not just a hash number mismatch.
     const std::vector<equilibrium_seed::Obs> expected =
         equilibrium_seed::expected_records();
@@ -367,7 +366,7 @@ TEST_P(EquilibriumSeedMatrix, RoundTripHashMatches) {
     EXPECT_EQ(al_close_pulse(pctx, CLOSE_PULSE).code, 0);
 }
 
-// --- structural-hash sensitivity (issue #33 acceptance criteria 2 & 3) ------
+// --- structural-hash sensitivity ---------------------------------------------
 // Hermetic proofs that the canonical hash catches the two structural
 // corruptions a values-only hash would miss. They operate on the production
 // expected_records()/canonical_hash() -- no backend substrate -- so they are
@@ -447,7 +446,7 @@ INSTANTIATE_TEST_SUITE_P(
 //
 // A "deleted" read is not a documented refusal: al_plugin_read_data returns
 // status.code==0 with the datatype's sentinel value when the backend reports
-// "no data" (src/al_lowlevel.cpp:1195-1199, Lowlevel::setDefaultValue) — so
+// "no data" (al_plugin_read_data, Lowlevel::setDefaultValue) — so
 // the oracle for "is it gone" is the sentinel, not an error code.
 struct DeleteBackendCase {
     int         id;
@@ -487,7 +486,7 @@ TEST_P(DeleteMatrix, LeafDeleteRemovesJustTheLeaf) {
 
     // Write and delete in the SAME WRITE_OP session: ASCII truncates its
     // pulsefile (std::ios::out|std::ios::trunc) every time a WRITE_OP begins
-    // (ascii_backend.cpp:238), so a second, separate write-mode session would
+    // (AsciiBackend::beginAction), so a second, separate write-mode session would
     // wipe the data itself and make the delete look effective when it isn't.
     int op = -1;
     AL_ASSERT_OK(al_begin_global_action(pctx, kIds, "", WRITE_OP, &op));
@@ -589,7 +588,7 @@ INSTANTIATE_TEST_SUITE_P(
     });
 
 // ---------------------------------------------------------------------------
-// Known defects for al_delete_data (decision D2): correct-contract DISABLED_
+// Known defects for al_delete_data: correct-contract DISABLED_
 // tests, each paired with a current-behavior tripwire.
 // ---------------------------------------------------------------------------
 class DeleteKnownDefects : public ::testing::Test {
@@ -737,24 +736,24 @@ TEST_F(DeleteKnownDefects, AsciiDeleteIsCurrentlyANoOp) {
 // HDF5 and ASCII implement it for real, each against its own occurrence-naming
 // convention (neither backend transforms `dataobjectname`, so the *caller*
 // supplies the backend-native form): HDF5 external-links are named literally,
-// so occurrence N is "<ids>_<N>" (src/hdf5/hdf5_reader.cpp:1550-1588, split on
+// so occurrence N is "<ids>_<N>" (HDF5Reader::get_occurrences, split on
 // the last '_'); ASCII strips exactly one '/' character from `dataobjectname`
-// (src/ascii_backend.cpp:194-197), so occurrence N must be passed as
+// (AsciiBackend::beginAction), so occurrence N must be passed as
 // "<ids>/<N>" to produce the on-disk stem "<ids><N>" its own directory scan
 // expects. Memory and Flexbuffers throw unconditionally (not implemented).
 //
-// MDSplus (issue #14) implements it for real too, resolved empirically as a
+// MDSplus implements it for real too, resolved empirically as a
 // THIRD convention: occurrence N must be passed as "<ids>/<N>", same slash
-// form as ASCII (mdsconvertPath's SEPARATORS, src/mdsplus/mdsplus_backend.cpp:25,
+// form as ASCII (mdsconvertPath's SEPARATORS, in mdsplus_backend.cpp,
 // tokenizes on '/' and turns "equilibrium/2" into the real child node
 // "EQUILIBRIUM:2" the baked model already contains -- occurrence subnodes are
 // pre-baked structural slots, not dynamically created). get_occurrences
-// (src/mdsplus/mdsplus_backend.cpp:4887-4954) walks ids_node's numeric-named
+// (MDSplusBackend::get_occurrences) walks ids_node's numeric-named
 // children and reports an occurrence "filled" iff its
 // ids_properties/homogeneous_time has nonzero length, so the write below must
 // set homogeneous_time, not just the scalar. list_filled_paths is NOT
 // real on MDSplus -- it throws unconditionally
-// (src/mdsplus/mdsplus_backend.cpp:4956-4958, "not implemented in the MDSplus
+// (MDSplusBackend::list_filled_paths, "not implemented in the MDSplus
 // Backend"), confirmed via CapabilityMatrix below.
 TEST(Occurrences, Hdf5ListsWrittenOccurrences) {
     al_contract::TempBase base;
@@ -777,7 +776,7 @@ TEST(Occurrences, Hdf5ListsWrittenOccurrences) {
     ASSERT_EQ(n, 2);
     EXPECT_EQ(occ[0], 0);
     EXPECT_EQ(occ[1], 2);
-    free(occ);  // malloc'd (src/hdf5/hdf5_reader.cpp:1592) -> free() is correct.
+    free(occ);  // malloc'd (HDF5Reader::get_occurrences) -> free() is correct.
 
     al_close_pulse(pctx, CLOSE_PULSE);
 }
@@ -803,7 +802,7 @@ TEST(Occurrences, AsciiListsWrittenOccurrences) {
     ASSERT_EQ(n, 2);
     EXPECT_EQ(occ[0], 0);
     EXPECT_EQ(occ[1], 2);
-    free(occ);  // malloc'd (src/ascii_backend.cpp:706) -> free() is correct.
+    free(occ);  // malloc'd (AsciiBackend::get_occurrences) -> free() is correct.
 
     al_close_pulse(pctx, CLOSE_PULSE);
 }
@@ -869,7 +868,7 @@ TEST(Occurrences, MdsplusListsWrittenOccurrences) {
     ASSERT_EQ(n, 2);
     EXPECT_EQ(occ[0], 0);
     EXPECT_EQ(occ[1], 2);
-    free(occ);  // malloc'd (src/mdsplus/mdsplus_backend.cpp:4949) -> free() is correct.
+    free(occ);  // malloc'd (MDSplusBackend::get_occurrences) -> free() is correct.
 
     al_close_pulse(pctx, CLOSE_PULSE);
 }

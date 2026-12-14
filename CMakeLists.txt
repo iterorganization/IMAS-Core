@@ -43,6 +43,17 @@ option(AL_BUILD_TESTS "Build the C/C++ low-level ABI smoke tests (tests/)" OFF)
 option(AL_BUILD_FIXTURE_SMOKE
        "Build a throwaway executable proving tests/contract fixtures are linkable outside the test tree" OFF)
 
+# IMAS-Core-Plugin configurations
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+  option(AL_PLUGINS "Build the access layer plugins from IMAS-Core-Plugins" OFF)
+  set(AL_PLUGINS_GIT_REPOSITORY "https://github.com/iterorganization/IMAS-Core-Plugins.git"
+      CACHE STRING "Git repository of IMAS-Core-Plugins")
+  set(AL_PLUGINS_VERSION "main"
+      CACHE STRING "IMAS-Core-Plugins version (tag, branch or commit) to use for this build")
+  set(AL_PLUGINS_SOURCE_DIR ""
+      CACHE PATH "Local IMAS-Core-Plugins checkout to use instead of downloading it")
+endif()
+
 # When ON, the al C++ library is not built here; instead it is located with
 # find_package(al-core CONFIG). Enables a two-stage build where libimas-core
 # (the C/C++ library) and imas-core (the Python wrapper) are packaged
@@ -127,18 +138,6 @@ if(WIN32)
   
   message(STATUS "al-core: CMAKE_PREFIX_PATH = ${CMAKE_PREFIX_PATH}")
   
-  # Add cmake module path for FindPThreads4W.cmake fallback
-  list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/common/cmake")
-  
-  # Try CONFIG mode first, fall back to MODULE mode
-  find_package(PThreads4W CONFIG QUIET)
-  if(NOT PThreads4W_FOUND)
-    message(STATUS "PThreads4W CONFIG not found, trying MODULE mode")
-    find_package(PThreads4W MODULE REQUIRED)
-  else()
-    message(STATUS "Found PThreads4W via CONFIG mode")
-  endif()
-  
   find_package(dlfcn-win32 CONFIG REQUIRED)
 endif()
 
@@ -175,6 +174,9 @@ find_package(
   COMPONENTS filesystem
   REQUIRED)
 
+set(THREADS_PREFER_PTHREAD_FLAG TRUE)
+find_package(Threads REQUIRED)
+
 
 # Target
 # ##############################################################################
@@ -205,7 +207,7 @@ set(PUBLIC_HEADER_FILES
 # Define library target
 add_library(al SHARED)
 # Note: sources are added by the CMakeFiles in the src/ folder
-target_link_libraries(al PRIVATE Boost::filesystem)
+target_link_libraries(al PRIVATE Boost::filesystem Threads::Threads)
 set_target_properties(al PROPERTIES VERSION ${PROJECT_VERSION} SOVERSION ${PROJECT_VERSION_MAJOR})
 
 # Enable ASCII backend
@@ -214,7 +216,7 @@ target_compile_definitions(al PRIVATE -DASCII)
 if(NOT WIN32)
   target_link_libraries(al PRIVATE dl)
 else()
-  target_link_libraries(al PRIVATE dlfcn-win32::dl PThreads4W::PThreads4W ws2_32)
+  target_link_libraries(al PRIVATE dlfcn-win32::dl ws2_32)
 endif()
 
 add_subdirectory(src)
@@ -243,6 +245,23 @@ add_dependencies( imas_print_version al )
 if( AL_BUILD_TESTS )
   enable_testing()
   add_subdirectory(tests)
+endif()
+
+# Access layer plugins (opt-in)
+# ##############################################################################
+# The plugins link against the `al` target defined above.
+if( AL_PLUGINS AND PROJECT_IS_TOP_LEVEL )
+  include(FetchContent)
+  if( AL_PLUGINS_SOURCE_DIR )
+    message(STATUS "al-plugins: using local source ${AL_PLUGINS_SOURCE_DIR}")
+    FetchContent_Declare(al-plugins SOURCE_DIR ${AL_PLUGINS_SOURCE_DIR})
+  else()
+    message(STATUS "al-plugins: fetching ${AL_PLUGINS_GIT_REPOSITORY} (${AL_PLUGINS_VERSION})")
+    FetchContent_Declare(al-plugins
+      GIT_REPOSITORY ${AL_PLUGINS_GIT_REPOSITORY}
+      GIT_TAG        ${AL_PLUGINS_VERSION})
+  endif()
+  FetchContent_MakeAvailable(al-plugins)
 endif()
 
 # Install
@@ -352,7 +371,7 @@ if(AL_BUILD_MDSPLUS_MODELS)
   # The MDSplus contract tier opens pulses against the baked model tree, so
   # `cmake --build . --target contract_tests` must build the model too — a
   # workflow that builds only contract_tests otherwise runs against an absent
-  # model and fails with %TREE-E-FOPENR (issue #42). Wired here, after both
+  # model and fails with %TREE-E-FOPENR. Wired here, after both
   # targets exist: tests/ is added before models/mdsplus/, so the dependency
   # cannot be declared from tests/contract/CMakeLists.txt.
   if(AL_BACKEND_MDSPLUS AND TARGET contract_tests)

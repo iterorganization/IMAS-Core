@@ -1,10 +1,10 @@
 name: UDA contract suite (non-blocking)
 
-# Issue #29 (parent #21): a dedicated, informational CI leg for the UDA tier
+# A dedicated, informational CI leg for the UDA tier
 # (tests/contract/test_uda*.cpp, TRACEABILITY.md Part 5), mirroring the
 # mdsplus-contract leg (mdsplus-contract.yml) and its rationale: UDA is one of
-# the two DD-coupled backends (CLAUDE.md), and lands as a non-blocking leg only
-# now that issue #28 has triaged the whole baseline to terminal statuses, so
+# the two DD-coupled backends, and lands as a non-blocking leg only
+# now that the whole baseline is triaged to terminal statuses, so
 # this leg is green (modulo pinned defects) from its first run and there is
 # never a red informational leg to maintain.
 #
@@ -78,8 +78,8 @@ jobs:
       # AL_UDA_DEDICATED_CI=1: inside the dedicated reference-stack job a
       # server bootstrap failure must fail the job, not skip every test —
       # uda-run.sh makes the listener wait and the uda_cli ping fatal, and
-      # fails unless a nonzero number of UDA tests actually executed
-      # (issue #41). Developer builds without the flag keep skip semantics.
+      # fails unless a nonzero number of UDA tests actually executed.
+      # Developer builds without the flag keep skip semantics.
       - name: Run the UDA contract tier
         run: >
           docker run --rm --platform linux/arm64
@@ -91,6 +91,6 @@ jobs:
         if: always()
         # Block scalar, not a plain scalar: in a plain scalar ` #` starts a YAML
         # comment even inside shell-looking quotes, truncating the command into
-        # an unterminated string (issue #43).
+        # an unterminated string.
         run: |
-          echo "UDA leg is informational (issue #21/#29). Red-by-design only for un-pinned defects; TRACEABILITY.md Part 5 (issue #28) records the pinned baseline this leg should stay green against."
+          echo "UDA leg is informational. Red-by-design only for un-pinned defects; TRACEABILITY.md Part 5 records the pinned baseline this leg should stay green against."

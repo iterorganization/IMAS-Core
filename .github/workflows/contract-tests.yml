@@ -1,6 +1,6 @@
 name: Contract suite — functional (blocking)
 
-# PRD user story 23 (issue #1): the whole suite runs in CI on every PR so a
+# The whole suite runs in CI on every PR so a
 # change breaking any pinned capability fails fast. This is the BLOCKING
 # functional leg — a plain (non-sanitized) build that runs everything ctest
 # knows about, including the Death tests and the CurrentlyCorrupts tripwires
@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Both build modes (issue #32): the dlopen-failure plugin pin is
+        # Both build modes: the dlopen-failure plugin pin is
         # build-mode dependent — assert-abort death test in Debug, swallowed
         # assert tripwire under NDEBUG (RelWithDebInfo) — so each branch needs
         # its own leg or one of them never runs anywhere. The presets
@@ -49,7 +49,7 @@ jobs:
       - name: Build
         run: cmake --build --preset ${{ matrix.preset }}
 
-      # Issue #31: an empty `ctest -L unit` exits 0, so a broken label
+      # An empty `ctest -L unit` exits 0, so a broken label
       # partition is invisible to the test run below — check it explicitly.
       - name: Verify unit/integration label partition
         run: bash tests/contract/check_label_partition.sh ${{ matrix.builddir }}/tests/contract

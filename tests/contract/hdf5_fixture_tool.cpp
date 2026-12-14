@@ -1,5 +1,5 @@
 // hdf5_fixture_tool — out-of-band stored-backend-version mutation for the
-// HDF5 drift fixtures (issues #36 and #39).
+// HDF5 drift fixtures.
 //
 // The contract suite asserts version-drift behavior exclusively through the
 // public C ABI; preparing a MISMATCHED pulse, however, requires rewriting the
@@ -7,7 +7,7 @@
 // operation no public API offers (by design). This standalone tool owns that
 // single out-of-band step, so `contract_tests` itself never includes or links
 // the HDF5 C API: the same producer/observer split the MDSplus drift tier
-// uses (mdsplus_fixture_tool.cpp, issue #35).
+// uses (mdsplus_fixture_tool.cpp).
 //
 // Usage: hdf5_fixture_tool <pulse_dir> <version-string>
 //   <pulse_dir>       directory holding an existing pulse's master.h5

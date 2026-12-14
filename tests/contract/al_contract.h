@@ -1,13 +1,13 @@
 // Contract-test harness for the public C ABI (include/al_lowlevel.h).
 //
-// This header is the fixture/generator layer of the Task-2 contract suite
-// (see TEST_STRATEGY.md). It exists to make the *machine* — temp pulse dirs,
+// This header is the fixture/generator layer of the contract suite.
+// It exists to make the *machine* — temp pulse dirs,
 // URI construction, data-entry lifecycle, and typed round-trip helpers —
 // trivial and reusable, so the tests themselves read as behavior assertions
 // against the ABI rather than boilerplate.
 //
 // Everything here binds only to the `extern "C"` surface (al_lowlevel.h +
-// al_const.h), per decision D1: no C++ internals, no Python bindings.
+// al_const.h): no C++ internals, no Python bindings.
 
 #ifndef AL_CONTRACT_H
 #define AL_CONTRACT_H
@@ -69,7 +69,7 @@ inline constexpr const char* kUnregisteredPluginName =
     "no_such_plugin_ever_registered";
 
 // ---------------------------------------------------------------------------
-// MDSplus runtime skip (TEST_STRATEGY.md D4): absent/unconfigured is skipped,
+// MDSplus runtime skip: absent/unconfigured is skipped,
 // never failed. A macro, not a function -- GTEST_SKIP() expands to a `return`
 // that must unwind the *calling* SetUp()/TEST body directly; wrapping it in an
 // ordinary function would only return from that function, leaving the caller
@@ -83,12 +83,12 @@ inline constexpr const char* kUnregisteredPluginName =
     if (!models_path || !*models_path) {                                  \
       GTEST_SKIP() << "MDSPLUS_MODELS_PATH is unset -- MDSplus "           \
                       "characterization tests are skipped, not "           \
-                      "failed (TEST_STRATEGY.md D4).";                     \
+                      "failed.";                                           \
     }                                                                      \
   } while (0)
 
 // ---------------------------------------------------------------------------
-// UDA runtime skip (TEST_STRATEGY.md D4, PRD #21 user story 16): the UDA tier
+// UDA runtime skip: the UDA tier
 // is a *client* to a remote UDA reference stack (docker/uda/). When that stack
 // is not standing behind the client the tests skip, never fail -- an ordinary
 // local build (no server) and always-on CI legs are unaffected. The gate checks
@@ -156,13 +156,13 @@ inline bool uda_reference_server_reachable(const char* host, const char* port) {
     if (!uda_host || !*uda_host) {                                         \
       GTEST_SKIP() << "UDA_HOST is unset -- UDA characterization tests "    \
                       "are skipped, not failed: no reference stack is "     \
-                      "reachable (TEST_STRATEGY.md D4, docker/uda/).";      \
+                      "reachable (see docker/uda/).";                       \
     }                                                                      \
     if (!::al_contract::uda_reference_server_reachable(uda_host, uda_port)) { \
       GTEST_SKIP() << "UDA reference server at " << uda_host << ':'          \
                    << uda_port << " is unreachable -- UDA characterization " \
                                   "tests are skipped, not failed "           \
-                                  "(TEST_STRATEGY.md D4, docker/uda/).";     \
+                                  "(see docker/uda/).";                      \
     }                                                                      \
   } while (0)
 
@@ -272,11 +272,11 @@ private:
 // itself produces for a given backend id — we don't hand-format schemes.
 //
 // Exception: the always-on FLEXBUFFERS backend. al_build_uri_from_legacy_parameters
-// -> getURIBackend (src/al_context.cpp:280) has no FLEXBUFFERS_BACKEND case and
+// -> DataEntryContext::getURIBackend (src/al_context.cpp) has no FLEXBUFFERS_BACKEND case and
 // throws "not yet implemented", even though the *parse* side accepts the
-// "flexbuffers" scheme (al_context.cpp:214). So for that one backend we build
+// "flexbuffers" scheme (DataEntryContext::setBackendID). So for that one backend we build
 // the same legacy query URI directly — mirroring the exact format
-// build_uri_from_legacy_parameters emits (al_context.cpp:252), including its
+// build_uri_from_legacy_parameters emits, including its
 // version[0] single-char quirk — so the storage round trip is still exercised.
 // The builder gap itself is a genuine defect, tracked separately as a
 // known-defect test (see test_known_defects.cpp); it is NOT papered over here.
@@ -337,10 +337,10 @@ inline al_status_t read_char_array(int ctx, const char* field,
 }
 
 // ===========================================================================
-// Synthetic-data generator + generic typed round-trip (issue #3).
+// Synthetic-data generator + generic typed round-trip.
 // ===========================================================================
 // The bulk of the storage contract is proven by *round-trip self-consistency*
-// over synthetic opaque data (decision D5): write a deterministic buffer, read
+// over synthetic opaque data: write a deterministic buffer, read
 // it back, assert byte-for-byte equality. It needs zero DD artifacts, which is
 // itself the proof of the version-free property. This block generalizes the
 // two hand-written scalar/char helpers above to the whole
@@ -352,9 +352,10 @@ inline al_status_t read_char_array(int ctx, const char* field,
 // synthetic-buffer generator and its shape helper, used exclusively by this
 // suite's own matrix tests, stay here.
 
-// The core's "this value means absent" sentinels (src/al_lowlevel.cpp:41-44).
+// The core's "this value means absent" sentinels (Lowlevel::EMPTY_INT,
+// EMPTY_DOUBLE, EMPTY_COMPLEX in src/al_lowlevel.cpp).
 // A *scalar* write whose value equals its sentinel is silently dropped by
-// Lowlevel::data_has_non_zero_shape (al_lowlevel.cpp:759) — the generator must
+// Lowlevel::data_has_non_zero_shape — the generator must
 // never emit one, or the round trip would compare against a default-filled
 // read and give a false failure. (Arrays are gated on shape, not value, so
 // element values there are unrestricted; we stay clear for all ranks anyway.)
