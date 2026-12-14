@@ -1,18 +1,17 @@
-# MDSplus characterization environment (issue #13)
+# MDSplus characterization environment
 
 aarch64 image standing up a real, runnable MDSplus for the contract suite's
 MDSplus tier (`tests/contract/test_mdsplus.cpp`, `TRACEABILITY.md` Part 4).
 
-## Deviation from the issue's starting point
+## Why ubuntu:24.04
 
-Issue #12/#13 specified `FROM ubuntu:22.04`. Empirically, MDSplus does not
+The originally planned base was `FROM ubuntu:22.04`. Empirically, MDSplus does not
 publish arm64 `.deb` packages for Ubuntu 22 (or 20): its
 `https://www.mdsplus.org/dist/Ubuntu22/repo/dists/MDSplus/stable/binary-arm64/Packages`
 is a 0-byte file. Ubuntu 24.04 is the first LTS with a populated arm64
 repo, so this image uses `ubuntu:24.04` instead — still native aarch64 (no
-emulation), which is what the issue's Apple-Silicon developer story (#12
-user story 8) actually needs. The issue's stated amd64-emulation fallback is
-unnecessary as a result.
+emulation), which is what an Apple-Silicon developer actually needs. An
+amd64-emulation fallback is unnecessary as a result.
 
 ## Build
 
@@ -56,4 +55,5 @@ docker run --rm --platform linux/arm64 \
 ```
 
 Omitting `MDSPLUS_MODELS_PATH` makes the same tests report `Skipped` rather
-than failing (`GTEST_SKIP()`, TEST_STRATEGY.md D4).
+than failing (`GTEST_SKIP()`): an absent or unconfigured optional backend is
+skipped, never failed.
