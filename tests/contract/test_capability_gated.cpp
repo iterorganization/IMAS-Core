@@ -42,6 +42,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cstdlib>
 #include <set>
 #include <string>
 #include <vector>
@@ -87,6 +88,20 @@ const CapBackend kBackends[] = {
      /*timerange=*/false, /*listpaths=*/false},
     {FLEXBUFFERS_BACKEND, "Flexbuffers", /*on_disk=*/true,
      /*slice=*/false, /*timerange=*/false, /*listpaths=*/false},
+#ifdef AL_CONTRACT_HAVE_MDSPLUS
+    // Confirmed empirically: seed_signal's fields ("ip" as a
+    // top-level dynamic leaf of "magnetics", timebase "time") are real DD
+    // paths, so this fixture is fully applicable, unlike AosMatrix/
+    // EquilibriumSeedMatrix above. supportsTimeDataInterpolation() is
+    // unconditionally true (mdsplus_backend.h) and slice
+    // read genuinely round-trips (CLOSEST/read gave back the written value).
+    // supportsTimeRangeOperation() is unconditionally false
+    // (MDSplusBackend::supportsTimeRangeOperation) -> LOWLEVEL_ERR, matching
+    // the always-on non-HDF5 backends. list_filled_paths throws
+    // unconditionally (MDSplusBackend::list_filled_paths) -> BACKEND_ERR.
+    {MDSPLUS_BACKEND, "Mdsplus", /*on_disk=*/true, /*slice=*/true,
+     /*timerange=*/false, /*listpaths=*/false},
+#endif
 };
 
 // Write the 2-point dynamic signal through an ordinary GLOBAL write. Slice/
@@ -128,6 +143,12 @@ al_status_t read_slice_value(int op, double* out) {
 // ===========================================================================
 class CapabilityMatrix : public ::testing::TestWithParam<CapBackend> {
 protected:
+    void SetUp() override {
+#ifdef AL_CONTRACT_HAVE_MDSPLUS
+        if (GetParam().id == MDSPLUS_BACKEND) AL_CONTRACT_SKIP_IF_MDSPLUS_UNCONFIGURED();
+#endif
+    }
+
     al_contract::TempBase base_;
     PulseId pulse_{/*database=*/"test", /*version=*/"3", /*pulse=*/12, /*run=*/0};
 
