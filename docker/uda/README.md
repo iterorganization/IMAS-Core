@@ -1,11 +1,10 @@
-# UDA characterization environment (issue #23, spike for #21)
+# UDA characterization environment
 
 aarch64 image standing up the pinned **UDA reference stack** for the contract
-suite's UDA tier (`tests/contract/test_uda.cpp`, and — as later subtasks of
-[#21] land — `TRACEABILITY.md` Part 5). This subtask (#23) is the time-boxed
-**feasibility spike**: assemble the stack and prove one end-to-end smoke round
-trip through the public C ABI, then record the gate decision and the
-empirically-resolved open items the PRD listed.
+suite's UDA tier (`tests/contract/test_uda*.cpp`, `TRACEABILITY.md` Part 5).
+It began as a time-boxed **feasibility spike**: assemble the stack and prove
+one end-to-end smoke round trip through the public C ABI, then record the gate
+decision and the open items resolved empirically.
 
 ## Pinned reference stack
 
@@ -25,7 +24,7 @@ Part 5 header:
 running stack): **1.8.0**. Since 1.8.0 > 1.4.0, the UDA backend's
 `supportsTimeRangeOperation()` returns *true* against this reference stack
 (`src/uda/uda_backend.cpp` parses `IMAS::version()` as a semver and compares
-`> 1.4.0`) — the row-8 verdict a later subtask pins.
+`> 1.4.0`) — the row-8 verdict pinned in TRACEABILITY.md Part 5.
 
 The Docker build clones the `1.8.0` tag, verifies that `HEAD` is exactly the
 commit above, and verifies that `git describe --tags --exact-match HEAD` still
@@ -46,7 +45,7 @@ exercise the IMAS-Core under review, never a stale baked-in core. Concretely
    backends, from `/workspace`;
 2. builds + installs + registers the **`IMAS` server plugin** against *that*
    IMAS-Core (via its `al-core.pc`) — and fails loudly if the plugin degrades to
-   the mapping-only `NO_IMAS` build, which the PRD forbids;
+   the mapping-only `NO_IMAS` build, which would not exercise IMAS-Core;
 3. starts the **UDA server** (xinetd fronts the per-connection `uda_server` on
    TCP 56565);
 4. runs the **UDA contract tier** (`ctest -L uda`).
@@ -85,7 +84,7 @@ Smoke --output-on-failure`.
 Outside this container the same test is inert: `tests/contract/test_uda.cpp`
 compiles out unless `AL_BACKEND_UDA=ON` (build gate `AL_CONTRACT_HAVE_UDA`), and
 runtime-skips (`GTEST_SKIP()`) unless `UDA_HOST` is set — so ordinary local
-builds and always-on CI legs never see it fail (TEST_STRATEGY.md D4).
+builds and always-on CI legs never see it fail.
 
 ## Cluster portability
 
@@ -105,15 +104,15 @@ byte-identical through the UDA backend in remote mode, across a real
 (not `NO_IMAS`; `run.sh` fails loudly on that degradation). The fallback tier
 (client-side-only, remote rows blocked-by-environment) is **not** invoked.
 
-The subsequent subtasks of [#21] (read-only parity fixture, unique-surface file,
-TRACEABILITY Part 5, the non-blocking `uda-contract` CI leg) can proceed on this
+The rest of the UDA tier (read-only parity fixture, unique-surface file,
+TRACEABILITY Part 5, the non-blocking `uda-contract` CI leg) is built on this
 foundation.
 
-## Empirical findings (open items from PRD #21)
+## Empirical findings
 
 Resolved from the running stack (2.9.3 / plugin 1.8.0 / DD 4.1.1), not from
 static reading — recorded here for the Part 5 header and the unique-surface
-subtask (#21 area 3).
+tests.
 
 - **`IDSDef.xml` runtime lookup + absent-file behavior** (client-side, the UDA
   backend's runtime DD coupling): lookup order is `$IDSDEF_PATH` first, else
@@ -124,8 +123,8 @@ subtask (#21 area 3).
     is set`;
   - `$IDSDEF_PATH` set but the file missing → `IDSDef.xml not found at either
     $IDSDEF_PATH or $IMAS_PREFIX/include/IDSDef.xml`.
-- **Remote-write / delete error surface, exact C-ABI pin confirmed (issue
-  #27):** the reference `IMAS` server plugin has no `writeData`/`deleteData`
+- **Remote-write / delete error surface, exact C-ABI pin confirmed:** the
+  reference `IMAS` server plugin has no `writeData`/`deleteData`
   handler; raw `uda_cli --request "IMAS::writeData(...)"` /
   `"IMAS::deleteData(...)"` both return `[handle_request]: Unknown function
   requested!`. But the two C-ABI entry points surface that dispatch failure
@@ -140,8 +139,8 @@ subtask (#21 area 3).
   `UdaUniqueSurfaceTest.RemoteWriteReportsSuccessButNeverPersists` (reopens via
   remote mode afterward and confirms the scalar is unchanged) and
   `UdaUniqueSurfaceTest.RemoteDeleteFailsWithUnknownFunctionRequested`.
-- **Fetch-mode cache-directory naming/reuse semantics, fully characterized
-  (issue #27):** the local cache dir is the `local_cache` URI option when
+- **Fetch-mode cache-directory naming/reuse semantics, fully characterized:**
+  the local cache dir is the `local_cache` URI option when
   given (still joined with the remote path's `relative_path()`, i.e. it
   overrides only the cache *root*, not the whole path) or else
   `${TMPDIR}/uda-cache-of-${USER}/<remote_path>` (falling back to
@@ -164,5 +163,3 @@ subtask (#21 area 3).
   `IMAS` plugin **1.8.0** at commit
   **`ede25b921081d8fc2d66c5b5ca152c664b50ee78`**, DD **4.1.1**, base
   `ubuntu:24.04` (arm64). Also recorded as `org.iter.imas-core.*` image labels.
-
-[#21]: https://github.com/yohannmarguier/IMAS-Core/issues/21
