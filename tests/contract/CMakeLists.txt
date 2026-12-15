@@ -1,9 +1,9 @@
 ########################################################################################################################
-# Contract test suite (Task 2 — TEST_STRATEGY.md)
+# Contract test suite
 #
 # GoogleTest + CTest suite binding the public C ABI (al_lowlevel.h + al_const.h)
-# — decisions D1 (C-ABI seam) and D3 (GoogleTest for death tests + TEST_P). This
-# is the scaffold slice (step 1): it proves every mechanism — round trip on an
+# only: no C++ internals. GoogleTest is used for its death tests and TEST_P.
+# This started as the scaffold slice: it proves every mechanism — round trip on an
 # on-disk and an in-RAM backend, and one expected-fail on a real defect — before
 # the matrix is broadened in later steps.
 #
@@ -36,7 +36,7 @@ endif()
 include(GoogleTest)
 
 ########################################################################################################################
-# Optional sanitizer build (decision D7): compile the same functional suite with
+# Optional sanitizer build: compile the same functional suite with
 # AddressSanitizer + UndefinedBehaviorSanitizer so it self-checks for UB / UAF /
 # overruns with no per-test code. Non-blocking / informational — a dedicated CI
 # leg, not a hard gate, until the baseline is triaged. Enable with
@@ -49,12 +49,12 @@ option(AL_CONTRACT_SANITIZE
 ########################################################################################################################
 # The contract test executable.
 #
-# Step 3 (issue #5) adds two files to the single suite: the pure introspection
+# Two files of the single suite cover the pure introspection
 # lookups (test_introspection.cpp — the thin unit tier: const2str/err2str/
 # versions, no backend) and the version sentinel (test_version_sentinel.cpp).
 # They join the existing round-trip and known-defect files from the scaffold.
 #
-# The finer CTest unit/integration LABEL split (decision D6) stays deferred, as
+# The finer CTest unit/integration LABEL split stays deferred, as
 # the scaffold commit recorded — it arrives with the broader matrix in a later
 # step. Until then the pure-lookup subset is addressable directly via
 # `ctest -R Introspection` / `--gtest_filter=Introspection.*` (a fast, disk-free
@@ -90,7 +90,7 @@ add_dependencies(contract_tests al)
 target_compile_features(contract_tests PRIVATE cxx_std_17)
 
 ########################################################################################################################
-# HDF5 drift-fixture producer (issue #36).
+# HDF5 drift-fixture producer.
 #
 # The stored-backend-version drift check is asserted through the public C ABI
 # (test_hdf5_version_drift.cpp), but preparing a MISMATCHED pulse requires
@@ -111,7 +111,7 @@ if(AL_BACKEND_HDF5)
 endif()
 
 ########################################################################################################################
-# MDSplus build gate (issue #13 / TEST_STRATEGY.md D4 "compile-guarded tier").
+# MDSplus build gate (compile-guarded tier).
 #
 # test_mdsplus.cpp wraps its whole body in #ifdef AL_CONTRACT_HAVE_MDSPLUS, so
 # it compiles out to nothing when the backend is off — a developer without
@@ -122,8 +122,8 @@ endif()
 if(AL_BACKEND_MDSPLUS)
   target_compile_definitions(contract_tests PRIVATE AL_CONTRACT_HAVE_MDSPLUS)
 
-  # MDSplus drift-fixture producer (issue #35). test_mdsplus_version_drift.cpp
-  # (issue #16) forces the version-mismatch case by overwriting the pulse's
+  # MDSplus drift-fixture producer. test_mdsplus_version_drift.cpp
+  # forces the version-mismatch case by overwriting the pulse's
   # VERSION:BACK_MAJOR tree node — reachable only through the raw MDSplus C++
   # API (<mdsobjects.h>), i.e. outside the public C ABI that is the contract
   # suite's one seam. That mutation is fixture PREPARATION, so it lives in a
@@ -142,7 +142,7 @@ if(AL_BACKEND_MDSPLUS)
 endif()
 
 ########################################################################################################################
-# UDA build gate (issue #23 / PRD #21, TEST_STRATEGY.md D4 "compile-guarded tier").
+# UDA build gate (compile-guarded tier).
 #
 # Same shape as the MDSplus gate above: test_uda.cpp wraps its whole body in
 # #ifdef AL_CONTRACT_HAVE_UDA, so it compiles out to nothing when neither UDA
@@ -159,14 +159,14 @@ if(AL_BACKEND_UDA OR AL_BACKEND_UDAFAT)
 endif()
 
 ########################################################################################################################
-# Test plugin fixture (issue #7, TEST_STRATEGY.md step 5).
+# Test plugin fixture.
 #
 # A real, loadable plugin the C ABI can dlopen, so the register/bind/unbind/
 # unregister state machine and the al_setvalue_*_parameter_plugin happy paths
 # run end to end (not just their failure modes). This is the classic red-green
-# fixture/harness the issue calls out. Built as a MODULE named exactly
+# fixture/harness. Built as a MODULE named exactly
 # "<name>_plugin.so" (PREFIX ""/SUFFIX ".so") because registerPlugin resolves
-# "$IMAS_AL_PLUGINS/<plugin_name>_plugin.so" (src/al_lowlevel.cpp:335). The
+# "$IMAS_AL_PLUGINS/<plugin_name>_plugin.so" (LLplugin::registerPlugin). The
 # plugin base classes are header-only, so the module links no libal symbols —
 # it only needs al's include dirs (and al's generated al_defs.h). The plugins
 # framework is dlopen/dlfcn-based, so this is POSIX-only.
@@ -202,8 +202,8 @@ if(AL_CONTRACT_SANITIZE)
     set(_al_sanitize_flags -fsanitize=address,undefined -fno-omit-frame-pointer -g)
     target_compile_options(contract_tests PRIVATE ${_al_sanitize_flags})
     target_link_options(contract_tests PRIVATE -fsanitize=address,undefined)
-    # Instrument the library too, not just the tests: D7's value ("a future
-    # leak/UAF in the hot path is caught for free") is about libal's code, so
+    # Instrument the library too, not just the tests: the point of this leg
+    # (a future leak/UAF in the hot path is caught for free) is libal's code, so
     # the flags must reach the `al` target — otherwise the round trip runs
     # through an uninstrumented library and most internal UAF/overruns escape.
     # `al` is defined in the root CMakeLists before tests/ is added, so the
@@ -220,8 +220,8 @@ endif()
 #
 # gtest_discover_tests runs each GoogleTest case as its own ctest entry (so
 # --gtest_list_tests / -R selection works). Every case carries the "contract"
-# label; on top of that we split by *substrate* (decision D6) so `ctest -L unit`
-# is a fast, hermetic inner loop (PRD user story 29) and `ctest -L integration`
+# label; on top of that we split by *substrate* so `ctest -L unit`
+# is a fast, hermetic inner loop and `ctest -L integration`
 # is the on-disk tier:
 #   unit        = pure lookups (Introspection.*), the in-RAM Memory backend
 #                 (*Memory* parametrized instances), the plugin ABI death
@@ -234,7 +234,7 @@ endif()
 # classifies every discovered test into exactly one tier (disjoint by
 # construction — see the note at the registration block below).
 
-# Issue #31: labels are assigned POST-discovery, not through
+# Labels are assigned POST-discovery, not through
 # gtest_discover_tests. Two version-dependent defects ruled the old multi-pass
 # TEST_FILTER partition out across the supported CMake range:
 #   - gtest_discover_tests' PROPERTIES forwarding does not preserve a
@@ -249,8 +249,8 @@ endif()
 # discovery include has registered every test, and it re-labels each test by
 # name with a plain set_tests_properties list — a mechanism with no
 # version-dependent forwarding in the middle. The tier definitions (which
-# suites are unit / integration / mdsplus / uda, per issues #13-#17 and
-# #23-#26) are documented and maintained in assign_contract_labels.cmake.in.
+# suites are unit / integration / mdsplus / uda) are documented and maintained
+# in assign_contract_labels.cmake.in.
 # No LABELS here: ctest MERGES labels across set_tests_properties calls
 # (append semantics), so a discovery-time "contract" could not be removed by
 # the labeler and would leak onto the mdsplus/uda tiers, changing what
@@ -258,11 +258,11 @@ endif()
 # assigns each test its complete, final label list instead.
 gtest_discover_tests(contract_tests)
 
-# Bake the generated registration file's path into the labeler. A single
-# discovery pass for contract_tests means GoogleTest writes
-# "contract_tests[1]_tests.cmake".
-set(_AL_CONTRACT_DISCOVERED_TESTS_FILE
-    "${CMAKE_CURRENT_BINARY_DIR}/contract_tests[1]_tests.cmake")
+# Bake the pattern of the generated registration file into the labeler.
+# GoogleTest names it "contract_tests[1]_tests.cmake" up to CMake 4.2 and
+# "contract_tests_<hash>_tests.cmake" in CMake 4.5, so match both.
+set(_AL_CONTRACT_DISCOVERED_TESTS_GLOB
+    "${CMAKE_CURRENT_BINARY_DIR}/contract_tests*_tests.cmake")
 configure_file(assign_contract_labels.cmake.in assign_contract_labels.cmake @ONLY)
 set_property(DIRECTORY APPEND PROPERTY TEST_INCLUDE_FILES
   "${CMAKE_CURRENT_BINARY_DIR}/assign_contract_labels.cmake")

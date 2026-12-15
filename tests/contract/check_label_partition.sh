@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # check_label_partition.sh — CI smoke check for the contract-suite CTest
-# labels (issue #31).
+# labels.
 #
 # An empty `ctest -L unit` exits 0, so a label regression (version-dependent
 # property forwarding, filter drift, a renamed suite) is silent unless
@@ -31,11 +31,11 @@ echo "unit: ${unit_count} tests, integration: ${integration_count} tests"
 
 fail=0
 if [ "${unit_count}" -eq 0 ]; then
-    echo "FAIL: 'ctest -L unit' selects zero tests — the fast hermetic tier is empty (issue #31)."
+    echo "FAIL: 'ctest -L unit' selects zero tests — the fast hermetic tier is empty."
     fail=1
 fi
 if [ "${integration_count}" -eq 0 ]; then
-    echo "FAIL: 'ctest -L integration' selects zero tests — the on-disk tier is empty (issue #31)."
+    echo "FAIL: 'ctest -L integration' selects zero tests — the on-disk tier is empty."
     fail=1
 fi
 

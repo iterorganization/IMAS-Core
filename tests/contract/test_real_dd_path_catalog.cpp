@@ -1,4 +1,4 @@
-// Always-on meta-tests for the shared real-DD-path catalog (issue #46).
+// Always-on meta-tests for the shared real-DD-path catalog.
 //
 // These guard the catalog's own invariants (one verdict per cell, no duplicate
 // keys) independently of any backend. The per-backend "the matrix covers every
@@ -31,8 +31,8 @@ Key key_of(const CatalogEntry& e) {
 
 // The catalog defines exactly one verdict for every (datatype, rank) cell in
 // the swept space, with no duplicate and no missing key. This is the shared
-// half of issue #46's "exactly one verdict for every catalog key, no
-// duplicates" acceptance criterion; the per-backend halves pin that each
+// half of the "exactly one verdict for every catalog key, no duplicates"
+// requirement; the per-backend halves pin that each
 // matrix maps this same key set 1:1.
 TEST(RealDdPathCatalog, CoversEveryCellExactlyOnce) {
     std::set<Key> seen;

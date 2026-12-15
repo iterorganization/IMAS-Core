@@ -1,5 +1,4 @@
-// HDF5 stored-backend-version drift check (issue #36, TRACEABILITY.md Part 2
-// row B).
+// HDF5 stored-backend-version drift check (TRACEABILITY.md Part 2 row B).
 //
 // al_begin_dataentry_action (src/al_lowlevel.cpp) compares the backend's
 // compiled version (`getVersion(NULL)`, HDF5: {1,0}) against the version

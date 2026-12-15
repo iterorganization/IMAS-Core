@@ -1,4 +1,4 @@
-// The shared real-DD-path catalog (issue #46). See real_dd_path_catalog.h for
+// The shared real-DD-path catalog. See real_dd_path_catalog.h for
 // what belongs here (curated DD paths + terminal-gap DD facts) and what does
 // not (backend-specific verdicts). Curated against DD 4.1.1
 // (build-mdsplus/_deps/data-dictionary-src/IDSDef.xml).
