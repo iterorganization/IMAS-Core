@@ -1,6 +1,6 @@
 # LeakSanitizer suppressions — IMAS-Core contract suite
 # ======================================================
-# Decision D7 (TEST_STRATEGY.md): the contract suite is also built with
+# The contract suite is also built with
 # ASan/UBSan + LeakSanitizer in a dedicated, NON-BLOCKING CI leg
 # (.github/workflows/sanitizers.yml). This file catalogues known/triaged leaks
 # so the leg stays green on already-understood issues and only *new* leaks stand

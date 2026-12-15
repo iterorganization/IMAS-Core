@@ -54,7 +54,7 @@ protected:
                    /*run=*/0};
 
     // The directory DataEntryContext::buildFullPath computes for this pulse
-    // (al_context.cpp:140-179) and hands to the backend as the URI "path"
+    // and hands to the backend as the URI "path"
     // query parameter -- i.e. where the "ids" tree/shot-1 files actually
     // live. Mirrors al_contract::TempBase::make_legacy_tree's own layout.
     std::string pulse_dir() const {

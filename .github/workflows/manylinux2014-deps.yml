@@ -1,0 +1,136 @@
+name: manylinux2014 deps image
+
+# Builds the dependency image consumed by the manylinux2014 wheel leg. The
+# source builds of fmt, capnproto, Boost, HDF5 and UDA that used to run in
+# CIBW_BEFORE_ALL_LINUX on every wheel build now happen here, once per change.
+# See ci/manylinux2014/.
+#
+# The image is tagged with the digest of the base image plus the contents of
+# ci/manylinux2014/, so a run whose inputs are unchanged is a cheap no-op. The
+# base is pinned to a dated manylinux2014 release rather than "latest", so
+# picking up a newer one is a deliberate edit (see BASE_REF below). The weekly
+# schedule recreates the image if the published tag has disappeared, and is a
+# no-op otherwise.
+
+on:
+  push:
+    branches: [develop, main]
+    paths:
+      - "ci/manylinux2014/**"
+      - ".github/workflows/manylinux2014-deps.yml"
+  pull_request:
+    branches: [develop]
+    paths:
+      - "ci/manylinux2014/**"
+      - ".github/workflows/manylinux2014-deps.yml"
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: manylinux2014-deps
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/iterorganization/imas-core-deps
+  # Pinned release tag (not "latest"), change this as well as BASE_IMAGE 
+  # (should match) in ci/manylinux2014/Dockerfile to trigger a new image build.
+  BASE_REF: quay.io/pypa/manylinux2014_x86_64:2026.11.27-1
+
+jobs:
+  image:
+    name: Build manylinux2014 dependency image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GHCR
+        # Only needed to push, and to read back the package while it is still
+        # private. Pull-request runs from forks get a read-only token, so they
+        # skip the lookup and always build (without pushing).
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Resolve base image digest
+        id: base
+        run: |
+          digest=$(docker buildx imagetools inspect "$BASE_REF" --format '{{.Manifest.Digest}}')
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "ref=$BASE_REF@$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Compute content tag
+        id: tag
+        run: |
+          hash=$(
+            {
+              echo "$BASE_REF"
+              echo "${{ steps.base.outputs.digest }}"
+              cat ci/manylinux2014/Dockerfile ci/manylinux2014/build-deps.sh
+            } | sha256sum | cut -c1-12
+          )
+          echo "name=manylinux2014-sha-$hash" >> "$GITHUB_OUTPUT"
+
+      - name: Check whether the image already exists
+        id: exists
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          elif docker buildx imagetools inspect "$IMAGE:${{ steps.tag.outputs.name }}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::$IMAGE:${{ steps.tag.outputs.name }} already exists, nothing to build"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build and push
+        id: build
+        if: steps.exists.outputs.exists != 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: ci/manylinux2014
+          platforms: linux/amd64
+          # Pull requests only verify that the image still builds; publishing
+          # happens from develop/main and from the scheduled run.
+          push: ${{ github.event_name != 'pull_request' }}
+          build-args: |
+            BASE_IMAGE=${{ steps.base.outputs.ref }}
+          tags: ${{ env.IMAGE }}:${{ steps.tag.outputs.name }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: false
+
+      - name: Promote to latest
+        # Re-tag the manifest rather than rebuilding, and only from the places
+        # that are allowed to move the floating tag. A dispatch from a feature
+        # branch therefore publishes its content tag without touching latest.
+        if: >-
+          github.event_name != 'pull_request'
+          && (github.ref == 'refs/heads/develop'
+              || github.ref == 'refs/heads/main'
+              || github.event_name == 'schedule')
+        run: |
+          docker buildx imagetools create \
+            --tag "$IMAGE:manylinux2014-latest" \
+            "$IMAGE:${{ steps.tag.outputs.name }}"
+
+      - name: Summary
+        run: |
+          {
+            echo "### manylinux2014 dependency image"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| content tag | \`$IMAGE:${{ steps.tag.outputs.name }}\` |"
+            echo "| base | \`$BASE_REF@${{ steps.base.outputs.digest }}\` |"
+            echo "| built | ${{ steps.exists.outputs.exists != 'true' }} |"
+          } >> "$GITHUB_STEP_SUMMARY"

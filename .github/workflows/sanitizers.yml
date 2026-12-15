@@ -1,6 +1,6 @@
 name: Contract suite — sanitizers (non-blocking)
 
-# Decision D7 (TEST_STRATEGY.md): build the contract suite with
+# Build the contract suite with
 # AddressSanitizer + UndefinedBehaviorSanitizer + LeakSanitizer and run it, so a
 # leak / use-after-free / overrun in the hot path is caught for free — no
 # per-test assertions. This leg is INFORMATIONAL, not a merge gate
@@ -18,7 +18,7 @@ jobs:
   asan-ubsan-lsan:
     name: ASan/UBSan/LSan (Linux, non-blocking)
     runs-on: ubuntu-latest
-    continue-on-error: true  # informational leg (D7), not a gate — for now
+    continue-on-error: true  # informational leg, not a gate — for now
 
     steps:
       - name: Checkout code
@@ -66,4 +66,4 @@ jobs:
 
       - name: Note
         if: always()
-        run: echo "Sanitizer leg is informational (D7). Triage findings before promoting it to a required check."
+        run: echo "Sanitizer leg is informational. Triage findings before promoting it to a required check."
