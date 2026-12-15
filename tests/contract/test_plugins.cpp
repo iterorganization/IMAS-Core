@@ -1,10 +1,9 @@
-// Plugin management contract tests — User Cluster 3
-// (FUNCTIONALITY_INVENTORY.md:318-430, TEST_STRATEGY.md step 5).
+// Plugin management contract tests.
 //
 // The register / bind / unbind / unregister state machine and the
 // al_setvalue_*_parameter_plugin calls, driven through the public C ABI
-// (decision D1). Every behavior asserted here was first characterized against
-// the built library, then classified once per decision D2:
+// only. Every behavior asserted here was first characterized against
+// the built library, then classified once:
 //   * intended contract      -> asserted directly (green)
 //   * genuine defect         -> correct behavior asserted, DISABLED_ (xfail),
 //                               paired with a current-behavior tripwire
@@ -78,7 +77,7 @@ void force_unregister(const char* name) {
 }
 
 // Shared by every test below that needs a real (Memory-backend, unit-tier)
-// pulse to write/read through — issue #8's ownership-sweep tests are the
+// pulse to write/read through — the ownership tests are the
 // first in this file to need one, since the earlier plugin-registry tests
 // above operate on bare path strings with no backend at all.
 int open_memory_pulse(al_contract::TempBase& base,
@@ -125,7 +124,7 @@ TEST_F(PluginTest, RegisterTwiceReturnsError) {
     al_status_t s = al_register_plugin(kPlugin);
     EXPECT_NE(s.code, 0)
         << "registering an already-registered name must error, not silently "
-           "re-register (FUNCTIONALITY_INVENTORY.md:345-346)";
+           "re-register";
 }
 
 TEST_F(PluginTest, IsPluginRegisteredIsFalseForNeverRegisteredName) {
@@ -138,8 +137,7 @@ TEST_F(PluginTest, IsPluginRegisteredIsFalseForNeverRegisteredName) {
 TEST_F(PluginTest, UnregisterNeverRegisteredNameReturnsError) {
     al_status_t s = al_unregister_plugin(kNeverRegistered);
     EXPECT_NE(s.code, 0)
-        << "unregistering a name that was never registered must error "
-           "(FUNCTIONALITY_INVENTORY.md:345-346)";
+        << "unregistering a name that was never registered must error";
 }
 
 // A *bound* plugin IS properly destroyed on unregister — the contrast that
@@ -167,7 +165,7 @@ TEST_F(PluginTest, BindUnregisteredPluginReturnsError) {
     al_status_t s = al_bind_plugin("equilibrium/time", kNeverRegistered);
     EXPECT_NE(s.code, 0)
         << "binding a plugin that was never registered must error "
-           "(src/al_lowlevel.cpp:193-197)";
+           "(LLplugin::bindPlugin)";
 }
 
 TEST_F(PluginTest, DoubleBindSamePathReturnsError) {
@@ -176,12 +174,11 @@ TEST_F(PluginTest, DoubleBindSamePathReturnsError) {
     al_status_t s = al_bind_plugin("equilibrium/time", kPlugin);
     EXPECT_NE(s.code, 0)
         << "binding the same plugin to the same path twice must throw "
-           "(FUNCTIONALITY_INVENTORY.md:373-374, src/al_lowlevel.cpp:269-273)";
+           "(LLplugin::bind_plugin)";
 }
 
 // Unbinding a path nothing is bound to is a documented silent no-op (returns
-// success), not an error (FUNCTIONALITY_INVENTORY.md:374-376,
-// src/al_lowlevel.cpp:302-305). Note: al_unbind_plugin does not even require
+// success), not an error (LLplugin::unbindPlugin). Note: al_unbind_plugin does not even require
 // the plugin to be registered — it operates on the bound-path map directly.
 TEST_F(PluginTest, UnbindNeverBoundPathIsSilentNoOp) {
     AL_EXPECT_OK(al_unbind_plugin("equilibrium/time", kPlugin));
@@ -260,14 +257,13 @@ TEST_F(PluginTest, SetValueGenericOnRegisteredPluginReachesPlugin) {
 }
 
 // ===========================================================================
-// al_setvalue_parameter_plugin's dim/size (FUNCTIONALITY_INVENTORY.md:399-420):
-// is `dim` bound by MAXDIM? (issue #8 ownership sweep — resolved empirically,
-// not assumed.)
+// al_setvalue_parameter_plugin's dim/size: is `dim` bound by MAXDIM?
+// (Resolved empirically, not assumed.)
 //
 // First hypothesis tried here was that dim > MAXDIM would be rejected; it
 // isn't (confirmed by running this test against the built library before
 // settling on the assertion below). LLplugin::setvalueParameterPlugin
-// (al_lowlevel.cpp:453-457) forwards dim/size straight through to the
+// forwards dim/size straight through to the
 // plugin's setParameter with no comparison against MAXDIM and no copy into
 // any core-side fixed-size buffer. MAXDIM bounds only al_read_data's/
 // al_write_data's own shape arrays, not this call chain — a plugin author
@@ -297,7 +293,7 @@ TEST_F(PluginTest, SetValueGenericAcceptsDimAboveMaxdim) {
 
 // ===========================================================================
 // framework-gating: with IMAS_AL_ENABLE_PLUGINS unset the calls must error
-// (src/al_lowlevel.cpp:116-119), not proceed.
+// (LLplugin::checkIfPluginsFrameworkIsEnabled), not proceed.
 // ===========================================================================
 
 TEST_F(PluginTest, RegisterWithFrameworkDisabledReturnsError) {
@@ -314,9 +310,8 @@ TEST_F(PluginTest, IsPluginRegisteredWithFrameworkDisabledReturnsError) {
 }
 
 // ===========================================================================
-// DEFECT (D2): registered-but-never-bound plugin left un-destroyed on
-// unregister. FUNCTIONALITY_INVENTORY.md:347-354, src/al_lowlevel.cpp:382-431:
-// unregisterPlugin's destroy()+erase only run inside the boundPlugins loop, so
+// DEFECT: registered-but-never-bound plugin left un-destroyed on
+// unregister. LLplugin::unregisterPlugin's destroy()+erase only run inside the boundPlugins loop, so
 // a plugin that was never bound survives unregister (and re-registering it then
 // throws "already registered").
 // ===========================================================================
@@ -343,15 +338,14 @@ TEST_F(PluginTest, UnregisterNeverBoundPluginLeavesItRegistered_CurrentBehavior)
            "nothing";
     EXPECT_TRUE(is_registered(kPlugin))
         << "tripwire: a never-bound plugin is currently left in the registry "
-           "on unregister (FUNCTIONALITY_INVENTORY.md:347-354). If this fails, "
+           "on unregister. If this fails, "
            "the defect was fixed — enable "
            "PluginTest.UnregisterNeverBoundPluginDestroysIt.";
 }
 
 // ===========================================================================
-// DEFECT (D2): dlopen failure in registerPlugin is guarded only by an assert.
-// FUNCTIONALITY_INVENTORY.md:355-360, src/al_lowlevel.cpp:350-357: a failed
-// dlopen() is printf'd and asserted; under -DNDEBUG (this build:
+// DEFECT: dlopen failure in LLplugin::registerPlugin is guarded only by an
+// assert: a failed dlopen() is printf'd and asserted; under -DNDEBUG (this build:
 // RelWithDebInfo/Release) the assert is stripped, so the null handle flows on.
 //
 // Empirically characterized on this platform: the null handle reaches dlsym,
@@ -417,22 +411,21 @@ TEST_F(PluginTest, RegisterUnloadableSharedLibSwallowsAssert_CurrentBehavior) {
     EXPECT_NE(s.code, 0) << "on this NDEBUG build it returns an error, not a crash";
     EXPECT_FALSE(status_reports_dlopen(s))
         << "tripwire: the dlopen failure is currently swallowed by the "
-           "NDEBUG-stripped assert, so the status does not attribute it "
-           "(FUNCTIONALITY_INVENTORY.md:355-360). If this fails, the dlopen "
+           "NDEBUG-stripped assert, so the status does not attribute it. "
+           "If this fails, the dlopen "
            "handling was fixed — enable "
            "PluginTest.RegisterUnloadableSharedLibReportsDlopenFailure.";
     fs::remove_all(dir);
 }
 
 // ===========================================================================
-// al_plugin_* low-level reentry (FUNCTIONALITY_INVENTORY.md:854-895, Part 3
-// cluster 5) — issue #8 ownership sweep.
+// al_plugin_* low-level reentry.
 //
 // These are plain C-ABI functions that go straight to
 // `lle.backend->{beginAction,writeData,readData,endAction}`, bypassing plugin
 // dispatch entirely — they are exactly what al_write_data/al_read_data fall
 // back to when no regular plugin is bound to the path
-// (al_lowlevel.cpp:1692,1728). No plugin registry object or dlopen'd plugin
+// (see al_write_data / al_read_data). No plugin registry object or dlopen'd plugin
 // is needed to call them directly: same preconditions as the ordinary
 // al_begin_global_action/al_write_data/al_read_data/al_end_action quartet.
 // (al_plugin_begin_timerange_action is excluded — a known declaration/
@@ -493,12 +486,10 @@ TEST_F(PluginReentry, ReadDataAlsoReentersTheBackendDirectly) {
 }
 
 // ===========================================================================
-// Action lifecycle & data interception (FUNCTIONALITY_INVENTORY.md:784-824,
-// Part 3 cluster 3) — issue #8 ownership sweep.
+// Action lifecycle & data interception.
 //
 // al_write_data/al_read_data check LLplugin::getBoundPlugins for the target
-// field path *before* touching the backend (al_lowlevel.cpp:1685-1693,
-// 1721-1731): if a plugin is bound there, the call dispatches to the
+// field path *before* touching the backend: if a plugin is bound there, the call dispatches to the
 // plugin's write_data/read_data instead of the backend. ContractTestPlugin's
 // write_data is an inert no-op and its read_data always returns 0 ("no
 // data"), so binding it to a path makes writes there vanish (never reach the
@@ -584,8 +575,7 @@ TEST_F(PluginTest, BoundPluginInterceptsReadInsteadOfBackend) {
 }
 
 // ===========================================================================
-// al_write_plugins_metadata (FUNCTIONALITY_INVENTORY.md:422-430, User Cluster
-// 3 + Part 3 cluster 1 provenance) — issue #8 ownership sweep.
+// al_write_plugins_metadata (plugin provenance).
 //
 // Writes, under the just-written IDS's "ids_properties/plugins/node" AOS, one
 // entry per distinct bound-and-put-capable path: the path itself, a nested
@@ -593,7 +583,7 @@ TEST_F(PluginTest, BoundPluginInterceptsReadInsteadOfBackend) {
 // (getName/getDescription/getCommit/getVersion/getRepository/getParameters),
 // and a nested "readback" AOS built from getReadbackName/* for any plugin
 // that opts in — empty here, since ContractTestPlugin declares no readback
-// capability for any path (access_layer_plugin_manager.cpp:359-489).
+// capability for any path (AccessLayerPluginManager::write_plugins_metadata).
 // ===========================================================================
 TEST_F(PluginTest, WritePluginsMetadataStoresBoundPluginProvenance) {
     al_contract::TempBase base;
@@ -654,11 +644,11 @@ TEST_F(PluginTest, WritePluginsMetadataStoresBoundPluginProvenance) {
 
 // ===========================================================================
 // al_bind_readback_plugins / al_unbind_readback_plugins
-// (FUNCTIONALITY_INVENTORY.md:378-389, User Cluster 3 + Part 3 cluster 4
-// readback metadata) — issue #8 ownership sweep.
+// (readback metadata).
 //
 // Documented as "function called before/after a get()"
-// (access_layer_plugin_manager.cpp:52,268): given metadata previously
+// (AccessLayerPluginManager::bind_readback_plugins / unbind_readback_plugins):
+// given metadata previously
 // written by al_write_plugins_metadata, al_bind_readback_plugins reads it
 // back and auto-registers + auto-binds any plugin that declared itself a
 // readback provider for the stored path — the whole point being that the

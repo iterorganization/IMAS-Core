@@ -1,6 +1,6 @@
 name: Contract suite — functional (blocking)
 
-# PRD user story 23 (issue #1): the whole suite runs in CI on every PR so a
+# The whole suite runs in CI on every PR so a
 # change breaking any pinned capability fails fast. This is the BLOCKING
 # functional leg — a plain (non-sanitized) build that runs everything ctest
 # knows about, including the Death tests and the CurrentlyCorrupts tripwires
