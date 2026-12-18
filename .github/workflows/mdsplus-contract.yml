@@ -115,6 +115,15 @@ jobs:
           cd build-mdsplus/tests/contract && ctest -L mdsplus --output-on-failure
           "
 
+      - name: Check that every MDSplus test carries the mdsplus label
+        if: ${{ !cancelled() }}
+        run: >
+          docker run --rm --platform linux/arm64
+          -v "$PWD":/workspace -w /workspace
+          "${IMAGE_TAG}" bash -c "
+          bash tests/contract/check_label_partition.sh build-mdsplus/tests/contract
+          "
+
       - name: Note
         if: always()
         # Block scalar, not a plain scalar: in a plain scalar ` #` starts a YAML

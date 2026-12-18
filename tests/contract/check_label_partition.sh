@@ -8,7 +8,9 @@
 #   1. `ctest -N -L unit` and `ctest -N -L integration` both select a nonzero
 #      number of tests;
 #   2. the two selections are disjoint (no test carries both labels);
-#   3. the unit selection is hermetic — no filesystem-backed backend case.
+#   3. the unit selection is hermetic — no filesystem-backed backend case;
+#   4. no test whose name mentions MDSplus sits outside the `mdsplus` label:
+#      the MDSplus CI leg runs only that label, so such a test runs nowhere.
 #
 # Usage: check_label_partition.sh <contract-tests-build-dir>
 #   e.g. check_label_partition.sh build/tests/contract
@@ -19,12 +21,12 @@ build_dir=${1:?usage: check_label_partition.sh <contract-tests-build-dir>}
 list_names() {
     # `ctest -N` right-aligns test numbers ("Test  #9:" vs "Test #99:"), so the
     # whitespace before '#' is variable; strip the "(Disabled)" suffix too.
-    ctest --test-dir "${build_dir}" -N -L "$1" \
+    ctest --test-dir "${build_dir}" -N "$@" \
         | sed -n 's/^ *Test *#[0-9]*: //p' | sed 's/ (Disabled)$//'
 }
 
-unit=$(list_names '^unit$')
-integration=$(list_names '^integration$')
+unit=$(list_names -L '^unit$')
+integration=$(list_names -L '^integration$')
 unit_count=$(printf '%s' "${unit}" | grep -c . || true)
 integration_count=$(printf '%s' "${integration}" | grep -c . || true)
 echo "unit: ${unit_count} tests, integration: ${integration_count} tests"
@@ -57,7 +59,17 @@ if [ -n "${nonhermetic}" ]; then
     fail=1
 fi
 
+# -LE keeps unlabeled tests too; a build without MDSplus has nothing to find.
+not_mdsplus=$(list_names -LE '^mdsplus$')
+orphans=$(printf '%s\n' "${not_mdsplus}" | grep -i mdsplus || true)
+if [ -n "${orphans}" ]; then
+    echo "FAIL: MDSplus tests outside the 'mdsplus' label (no CI leg runs them):"
+    printf '%s\n' "${orphans}"
+    fail=1
+fi
+
 if [ "${fail}" -ne 0 ]; then
     exit 1
 fi
 echo "OK: unit/integration labels are nonempty, disjoint, and the unit tier is hermetic."
+echo "OK: every test whose name mentions MDSplus is labeled mdsplus."
