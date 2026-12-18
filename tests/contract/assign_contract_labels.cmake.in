@@ -63,9 +63,11 @@ if(_al_contract_tests_files)
          _al_name MATCHES "^EquilibriumSeedStructuralHash\\.")
         set_tests_properties("${_al_name}" PROPERTIES LABELS "contract;unit")
       elseif(_al_name MATCHES "^MdsplusTracerBullet" OR
-             # "/Mdsplus" as the whole instance suffix: pretty names end
-             # "/Mdsplus" on newer CMake but "/Mdsplus#GetParam()=..." on 3.21.
-             _al_name MATCHES "/Mdsplus(#|$)" OR
+             # "/Mdsplus" as the whole instance suffix. CMake 4.2 ends the
+             # name there; older versions rewrite only numeric suffixes and
+             # keep the comment: "/Mdsplus#GetParam()=Mdsplus" on 3.21-3.22,
+             # "/Mdsplus  # GetParam() = Mdsplus" on 3.23 to 4.1.
+             _al_name MATCHES "/Mdsplus( |#|$)" OR
              _al_name MATCHES "^Occurrences\\.Mdsplus" OR
              _al_name MATCHES "^Mdsplus/MdsplusRealPathMatrix\\." OR
              # MDSplus half of the shared-catalog coverage meta-test
