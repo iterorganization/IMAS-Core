@@ -308,7 +308,7 @@ jobs:
           # cf. CIBW_CACHE_PATH
           key: "cibuildwheel-${{ runner.os }}-${{ runner.arch }}-cp${{ matrix.python }}-${{ steps.target.outputs.suffix }}"
 
-      - uses: pypa/cibuildwheel@v4.3.5
+      - uses: pypa/cibuildwheel@v4.4.0
         if: startsWith(matrix.os, 'ubuntu-')
         env:
           CIBW_BUILD: cp${{ matrix.python }}-${{ matrix.platform_id }}
@@ -398,7 +398,7 @@ jobs:
           output-dir: wheelhouse
           config-file: "{package}/pyproject.toml"
 
-      - uses: pypa/cibuildwheel@v4.3.5
+      - uses: pypa/cibuildwheel@v4.4.0
         if: startsWith(matrix.os, 'macos-')
         env:
           # Minimum macOS supported by the wheels; also used for the UDA build.
@@ -609,7 +609,7 @@ jobs:
       # Same cibuildwheel action and version as build_wheels, so that
       # Dependabot keeps all platforms in step. It brings its own Python.
       - name: Build wheels for windows
-        uses: pypa/cibuildwheel@v4.3.5
+        uses: pypa/cibuildwheel@v4.4.0
         env:
           CIBW_BUILD: cp${{ matrix.python }}-win_amd64
           CIBW_PLATFORM: windows
