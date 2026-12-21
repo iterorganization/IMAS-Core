@@ -96,6 +96,7 @@ TEST_P(VersionSentinel, VersionPutRoundTripsOpaquelyAndIsNotInterpreted) {
     }
 
     EXPECT_EQ(al_close_pulse(pulse_ctx, CLOSE_PULSE).code, 0);
+    al_end_action(pulse_ctx);
 
     // Still unchanged after a full write→read cycle.
     EXPECT_EQ(std::string(getDDVersion()), dd_before);

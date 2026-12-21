@@ -102,7 +102,10 @@ TEST_P(DataEntryModes, OpenPulseFailsWhenAbsent) {
     int pctx = -1;
     al_status_t s = al_begin_dataentry_action(u.c_str(), OPEN_PULSE, &pctx);
     EXPECT_NE(s.code, 0) << "OPEN_PULSE must fail when no pulse exists yet";
-    if (s.code == 0) al_close_pulse(pctx, CLOSE_PULSE);
+    if (s.code == 0) {
+        al_close_pulse(pctx, CLOSE_PULSE);
+        al_end_action(pctx);
+    }
 }
 
 TEST_P(DataEntryModes, ForceOpenPulseCreatesWhenAbsent) {
@@ -111,6 +114,7 @@ TEST_P(DataEntryModes, ForceOpenPulseCreatesWhenAbsent) {
     int pctx = -1;
     AL_ASSERT_OK(al_begin_dataentry_action(u.c_str(), FORCE_OPEN_PULSE, &pctx));
     EXPECT_EQ(al_close_pulse(pctx, CLOSE_PULSE).code, 0);
+    al_end_action(pctx);
 }
 
 TEST_P(DataEntryModes, OpenPulseSucceedsOncePresent) {
@@ -123,6 +127,12 @@ TEST_P(DataEntryModes, OpenPulseSucceedsOncePresent) {
     int pctx2 = -1;
     AL_EXPECT_OK(al_begin_dataentry_action(u.c_str(), OPEN_PULSE, &pctx2));
     EXPECT_EQ(al_close_pulse(pctx2, CLOSE_PULSE).code, 0);
+    // Both contexts share one Memory pulse state, which ~MemoryBackend deletes
+    // whatever its reference count: releasing both would be a double delete.
+    if (GetParam().id != MEMORY_BACKEND) {
+        al_end_action(pctx2);
+        al_end_action(pctx);
+    }
 }
 
 TEST_P(DataEntryModes, CreatePulseFailsWhenAlreadyExists) {
@@ -140,7 +150,15 @@ TEST_P(DataEntryModes, CreatePulseFailsWhenAlreadyExists) {
     int pctx2 = -1;
     al_status_t s = al_begin_dataentry_action(u.c_str(), CREATE_PULSE, &pctx2);
     EXPECT_NE(s.code, 0) << "CREATE_PULSE must refuse to overwrite an existing pulse";
-    if (s.code == 0) al_close_pulse(pctx2, CLOSE_PULSE);
+    if (s.code == 0) {
+        al_close_pulse(pctx2, CLOSE_PULSE);
+        // A Memory pulse shared by two contexts cannot be released twice: see
+        // OpenPulseSucceedsOncePresent.
+        if (b.id != MEMORY_BACKEND) al_end_action(pctx2);
+    }
+    // Released only now: ~MemoryBackend removes the pulse, which CREATE_PULSE
+    // above had to find.
+    al_end_action(pctx);
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -158,13 +176,17 @@ TEST(ModeKnownDefects, DISABLED_AsciiCreatePulseFailsWhenAlreadyExists) {
     int pctx = -1;
     ASSERT_EQ(al_begin_dataentry_action(u.c_str(), FORCE_CREATE_PULSE, &pctx).code, 0);
     ASSERT_EQ(al_close_pulse(pctx, CLOSE_PULSE).code, 0);
+    al_end_action(pctx);
 
     int pctx2 = -1;
     al_status_t s = al_begin_dataentry_action(u.c_str(), CREATE_PULSE, &pctx2);
     EXPECT_NE(s.code, 0)
         << "CREATE_PULSE must refuse an already-existing pulse (documented: "
            "\"create a new pulse, do not overwrite if already exist\")";
-    if (s.code == 0) al_close_pulse(pctx2, CLOSE_PULSE);
+    if (s.code == 0) {
+        al_close_pulse(pctx2, CLOSE_PULSE);
+        al_end_action(pctx2);
+    }
 }
 
 TEST(ModeKnownDefects, AsciiCreatePulseCurrentlyOverwritesSilently) {
@@ -179,6 +201,7 @@ TEST(ModeKnownDefects, AsciiCreatePulseCurrentlyOverwritesSilently) {
     al_contract::write_data<double>(op, "leaf", {}, {11.0});
     al_end_action(op);
     ASSERT_EQ(al_close_pulse(pctx, CLOSE_PULSE).code, 0);
+    al_end_action(pctx);
 
     int pctx2 = -1;
     al_status_t s = al_begin_dataentry_action(u.c_str(), CREATE_PULSE, &pctx2);
@@ -187,7 +210,10 @@ TEST(ModeKnownDefects, AsciiCreatePulseCurrentlyOverwritesSilently) {
            "existing pulse — enable "
            "ModeKnownDefects.DISABLED_AsciiCreatePulseFailsWhenAlreadyExists "
            "(AsciiBackend::openPulse has no existence check for CREATE_PULSE)";
-    if (s.code == 0) al_close_pulse(pctx2, CLOSE_PULSE);
+    if (s.code == 0) {
+        al_close_pulse(pctx2, CLOSE_PULSE);
+        al_end_action(pctx2);
+    }
 }
 
 // ===========================================================================
@@ -222,6 +248,7 @@ TEST_F(ContextInfo, PulseContextDescribesItsUri) {
     free(info);
 
     al_close_pulse(pctx, CLOSE_PULSE);
+    al_end_action(pctx);
 }
 
 TEST_F(ContextInfo, OperationContextDescribesDataobjectAndAccessmode) {
@@ -243,6 +270,7 @@ TEST_F(ContextInfo, OperationContextDescribesDataobjectAndAccessmode) {
 
     al_end_action(op);
     al_close_pulse(pctx, CLOSE_PULSE);
+    al_end_action(pctx);
 }
 
 TEST_F(ContextInfo, ArraystructContextDescribesPathAndIndex) {
@@ -267,6 +295,7 @@ TEST_F(ContextInfo, ArraystructContextDescribesPathAndIndex) {
     al_end_action(aos);
     al_end_action(op);
     al_close_pulse(pctx, CLOSE_PULSE);
+    al_end_action(pctx);
 }
 
 // ===========================================================================
@@ -307,6 +336,7 @@ TEST(GetBackendId, ReturnsTheBackendUsedToOpen) {
     EXPECT_EQ(beid, HDF5_BACKEND);
 
     al_close_pulse(pctx, CLOSE_PULSE);
+    al_end_action(pctx);
 }
 
 // --- known defect: al_get_backendID silently accepts a non-pulse context ---
@@ -339,6 +369,7 @@ TEST(GetBackendIdKnownDefects, DISABLED_WrongContextTypeReturnsError) {
 
     al_end_action(op);
     al_close_pulse(pctx, CLOSE_PULSE);
+    al_end_action(pctx);
 }
 
 TEST(GetBackendIdKnownDefects, WrongContextTypeCurrentlySucceedsViaUnsafeCast) {
@@ -360,6 +391,7 @@ TEST(GetBackendIdKnownDefects, WrongContextTypeCurrentlySucceedsViaUnsafeCast) {
 
     al_end_action(op);
     al_close_pulse(pctx, CLOSE_PULSE);
+    al_end_action(pctx);
 }
 
 // ===========================================================================
@@ -388,6 +420,12 @@ bool erase_then_plain_open_succeeds(const BackendCase& b,
     int pctx2 = -1;
     al_status_t s = al_begin_dataentry_action(u.c_str(), OPEN_PULSE, &pctx2);
     if (s.code == 0) al_close_pulse(pctx2, CLOSE_PULSE);
+    // Both contexts share one Memory pulse state, which ~MemoryBackend deletes
+    // whatever its reference count: releasing both would be a double delete.
+    if (b.id != MEMORY_BACKEND) {
+        if (s.code == 0) al_end_action(pctx2);
+        al_end_action(pctx);
+    }
     return s.code == 0;
 }
 

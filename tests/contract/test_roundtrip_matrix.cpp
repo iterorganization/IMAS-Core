@@ -194,6 +194,7 @@ void run_round_trip(const BackendCase& backend, const al_contract::TempBase& bas
     write_field<T>(pulse_ctx, c.field, c.shape, c.written);
     read_field_and_expect<T>(pulse_ctx, c.field, rank, c.shape, c.written);
     EXPECT_EQ(al_close_pulse(pulse_ctx, CLOSE_PULSE).code, 0);
+    al_end_action(pulse_ctx);
 }
 
 // Paired-negative: the operation is documented-unsupported, so
@@ -236,6 +237,7 @@ void expect_refused(const BackendCase& backend, const al_contract::TempBase& bas
            "writing), but the round trip was accepted";
 
     EXPECT_EQ(al_close_pulse(pulse_ctx, CLOSE_PULSE).code, 0);
+    al_end_action(pulse_ctx);
 }
 
 template <class T>
@@ -365,6 +367,7 @@ bool maxdim_round_trip_survives(const BackendCase& backend, int rank) {
         EXPECT_EQ(al_end_action(op_ctx).code, 0);
     }
     al_close_pulse(pulse_ctx, CLOSE_PULSE);
+    al_end_action(pulse_ctx);
     return read_shape == c.shape && read_data == c.written;
 }
 

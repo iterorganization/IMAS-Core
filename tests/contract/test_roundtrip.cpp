@@ -87,6 +87,7 @@ TEST_P(RoundTrip, IntScalarAndCharArraySurviveWriteThenRead) {
     }
 
     EXPECT_EQ(al_close_pulse(pulse_ctx, CLOSE_PULSE).code, 0);
+    al_end_action(pulse_ctx);
 }
 
 INSTANTIATE_TEST_SUITE_P(
