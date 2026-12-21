@@ -1,11 +1,12 @@
-name: Contract suite — sanitizers (non-blocking)
+name: Contract suite — sanitizers
 
 # Build the contract suite with
 # AddressSanitizer + UndefinedBehaviorSanitizer + LeakSanitizer and run it, so a
 # leak / use-after-free / overrun in the hot path is caught for free — no
-# per-test assertions. This leg is INFORMATIONAL, not a merge gate
-# (continue-on-error: true), until the baseline is triaged. LSan leak detection
-# is Linux-only, which is why this leg runs on ubuntu.
+# per-test assertions. The leg fails on any leak, memory error or undefined
+# behaviour that tests/contract/sanitizer_suppressions.txt and
+# ubsan_suppressions.txt do not cover. LSan leak detection is Linux-only, which
+# is why this leg runs on ubuntu.
 
 # push is limited to develop so a PR from an in-repo branch runs the leg once,
 # not twice (push + pull_request).
@@ -16,9 +17,10 @@ on:
 
 jobs:
   asan-ubsan-lsan:
-    name: ASan/UBSan/LSan (Linux, non-blocking)
-    runs-on: ubuntu-latest
-    continue-on-error: true  # informational leg, not a gate — for now
+    name: ASan/UBSan/LSan (Linux)
+    # Pinned: the suppression files were checked against this image's GCC, and
+    # another compiler can drop or rename the frames they match.
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout code
@@ -39,12 +41,13 @@ jobs:
         run: cmake --preset sanitize
 
       - name: Build contract suite
+        id: build
         run: cmake --build --preset sanitize
 
       - name: Run contract suite under sanitizers
-        # The `sanitize` test preset carries the ASAN/LSAN/UBSAN_OPTIONS
-        # (halt/abort_on_error=0 so the whole suite runs and reports everything
-        # at once — informational leg) and two exclusions:
+        # The `sanitize` test preset carries the ASAN/LSAN/UBSAN_OPTIONS (a
+        # leak or a UBSan report fails the test that triggers it) and these
+        # exclusions:
         #  * `Death` tests deliberately crash child processes (asserting today's
         #    crash-class defects) — not a memory-safety target, and ASan would
         #    report the intentional crash as an error.
@@ -54,8 +57,16 @@ jobs:
         #    fail here. They guard against rot in the blocking functional leg
         #    (contract-tests.yml). Real leaks/UAF in the ordinary paths still
         #    surface.
+        #  * `ViaUnsafeCast` is the tripwire that triggers al_get_backendID's
+        #    unchecked static_cast on purpose: UB by design, so UBSan would
+        #    always flag it.
+        #  * Cells that hit a known libal leak, run by the next step instead.
         run: ctest --preset sanitize
 
-      - name: Note
-        if: always()
-        run: echo "Sanitizer leg is informational. Triage findings before promoting it to a required check."
+      - name: Run the cells with a known libal leak, without leak detection
+        # The `sanitize-known-leaks` preset runs only the cells excluded above
+        # for a libal leak no narrow LSan entry can isolate, with
+        # detect_leaks=0: ASan and UBSan still check them. It runs even when
+        # the step above fails, so a failure there hides nothing here.
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: ctest --preset sanitize-known-leaks

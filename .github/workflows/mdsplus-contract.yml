@@ -1,10 +1,10 @@
 name: MDSplus contract suite (non-blocking)
 
 # A dedicated, informational CI leg for the
-# MDSplus tier (tests/contract/test_mdsplus*.cpp, TRACEABILITY.md Part 4),
-# mirroring the sanitizer leg (sanitizers.yml). continue-on-error: true —
-# informational, not a merge gate, until the characterization baseline
-# is triaged. Promotion to a blocking gate comes later.
+# MDSplus tier (tests/contract/test_mdsplus*.cpp, TRACEABILITY.md Part 4).
+# continue-on-error: true — informational, not a merge gate, until the
+# characterization baseline is triaged. Promotion to a blocking gate comes
+# later.
 #
 # Runs on a GitHub-hosted arm64 runner: MDSplus publishes no arm64 packages
 # for Ubuntu 22, only 24.04+ (docker/mdsplus/README.md's deviation note), and

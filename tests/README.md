@@ -40,7 +40,8 @@ there) and verified disjoint by `tests/contract/check_label_partition.sh`.
 | `unit` | `unit` | Pure lookups (`Introspection.*`), the in-RAM Memory backend matrix, plugin registry lifecycle + ABI death tests, URI ownership | Nothing — hermetic, no disk |
 | `integration` | `integration` | HDF5 / ASCII / Flexbuffers round trips on disk | Disk only |
 | `tests` / `tests-debug` | *(all)* | Contract suite + smoke tests, in the build mode CI's blocking legs use (both modes matter: the dlopen-failure plugin pin is build-mode dependent) | — |
-| `sanitize` | `contract` | The suite under ASan/UBSan (`AL_CONTRACT_SANITIZE=ON`), excluding `Death` and `CurrentlyCorrupts` cases — see the comments in `sanitizers.yml` for why | Linux for leak detection; on macOS prepend `ASAN_OPTIONS=detect_leaks=0` |
+| `sanitize` | `contract` | The suite under ASan/UBSan (`AL_CONTRACT_SANITIZE=ON`). A leak or a UBSan report fails the test unless `contract/sanitizer_suppressions.txt` or `contract/ubsan_suppressions.txt` covers it. Excludes `Death`, `CurrentlyCorrupts` and `ViaUnsafeCast` cases and the cells with a known libal leak — see the comments in `sanitizers.yml` for why | Linux, for leak detection. The preset sets `ASAN_OPTIONS` itself: a value from the shell is ignored |
+| `sanitize-known-leaks` | `contract` | Only the cells `sanitize` leaves out for a known libal leak, under ASan/UBSan with leak detection off | Same build as `sanitize` |
 | `mdsplus` | `mdsplus` | MDSplus tier against the DD model tree the `mdsplus` configure preset bakes | MDSplus installed; configure downloads the DD (`-DDD_VERSION=<tag>` to pin) |
 | *(no preset)* | `uda` | UDA tier against the pinned reference stack | `./test uda` (or `docker/uda/run.sh` inside the container — see `docker/uda/README.md`); there is deliberately no host preset |
 
@@ -69,7 +70,7 @@ The suite encodes its own status vocabulary (full definitions in the
 | Workflow | Preset(s) | Gate |
 |---|---|---|
 | `contract-tests.yml` | `tests`, `tests-debug` | **Blocking** on every PR |
-| `sanitizers.yml` | `sanitize` | Informational |
+| `sanitizers.yml` | `sanitize`, `sanitize-known-leaks` | Fails on any sanitizer finding |
 | `mdsplus-contract.yml` | `mdsplus` (in Docker, DD pinned in the workflow) | Informational |
 | `uda-contract.yml` | — (`docker/uda/run.sh`) | Informational |
 

@@ -1,0 +1,17 @@
+# UndefinedBehaviorSanitizer suppressions — IMAS-Core contract suite
+# ===================================================================
+# Read by the `sanitize` test presets (CMakePresets.json) through
+#   UBSAN_OPTIONS=...:suppressions=<this file>
+# A separate file from sanitizer_suppressions.txt because LSan rejects a
+# suppression file that holds anything but `leak:` entries.
+#
+# Format: one `<check>:<pattern>` per line, <pattern> matching a function,
+# source file or module of the faulting frame. Comments go on their own lines.
+# An entry silences its check for the whole function, so each one may only
+# name a known libal defect, reported upstream with its call stack.
+
+# HDF5Writer::write_ND_Data static_casts its Context* to ArraystructContext*
+# to look up AoS shapes, also when the context is an OperationContext (any
+# write outside an array of structures). The vptr check catches that cast; any
+# other vptr fault later added to this function would be hidden as well.
+vptr:HDF5Writer::write_ND_Data
