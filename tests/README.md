@@ -74,6 +74,12 @@ The suite encodes its own status vocabulary (full definitions in the
 | `mdsplus-contract.yml` | `mdsplus` (in Docker, DD pinned in the workflow) | Informational |
 | `uda-contract.yml` | — (`docker/uda/run.sh`) | Informational |
 
+Each leg keeps its CTest JUnit report as a `junit-*` artifact of the run and
+adds a summary to the job page, written by `contract/junit_summary.py`: the
+counts, then every failed test with the start of its sanitizer or GoogleTest
+output. The first failures also appear as annotations on the pull request
+(GitHub shows ten per step).
+
 ## Python tests
 
 ```sh

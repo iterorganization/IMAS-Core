@@ -55,4 +55,18 @@ jobs:
         run: bash tests/contract/check_label_partition.sh ${{ matrix.builddir }}/tests/contract
 
       - name: Run the whole test suite
-        run: ctest --preset ${{ matrix.preset }}
+        run: ctest --preset ${{ matrix.preset }} --output-junit "$GITHUB_WORKSPACE/junit-${{ matrix.preset }}.xml"
+
+      # The JUnit report and its summary (counts, then each failed test with
+      # its output, and an annotation per failure) come out even when tests
+      # fail; tests/contract/junit_summary.py writes the summary.
+      - name: Summarise the test report
+        if: ${{ !cancelled() }}
+        run: python3 tests/contract/junit_summary.py "$GITHUB_WORKSPACE/junit-${{ matrix.preset }}.xml"
+
+      - name: Upload the test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: junit-${{ matrix.preset }}
+          path: junit-${{ matrix.preset }}.xml

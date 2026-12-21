@@ -61,7 +61,7 @@ jobs:
         #    unchecked static_cast on purpose: UB by design, so UBSan would
         #    always flag it.
         #  * Cells that hit a known libal leak, run by the next step instead.
-        run: ctest --preset sanitize
+        run: ctest --preset sanitize --output-junit "$GITHUB_WORKSPACE/junit-sanitize.xml"
 
       - name: Run the cells with a known libal leak, without leak detection
         # The `sanitize-known-leaks` preset runs only the cells excluded above
@@ -69,4 +69,21 @@ jobs:
         # detect_leaks=0: ASan and UBSan still check them. It runs even when
         # the step above fails, so a failure there hides nothing here.
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: ctest --preset sanitize-known-leaks
+        run: ctest --preset sanitize-known-leaks --output-junit "$GITHUB_WORKSPACE/junit-sanitize-known-leaks.xml"
+
+      # The JUnit reports and their summary (counts, then each failed test with
+      # its sanitizer report, and an annotation per failure) come out even
+      # when tests fail; tests/contract/junit_summary.py writes the summary.
+      - name: Summarise the test reports
+        if: ${{ !cancelled() }}
+        run: >
+          python3 tests/contract/junit_summary.py
+          "$GITHUB_WORKSPACE/junit-sanitize.xml"
+          "$GITHUB_WORKSPACE/junit-sanitize-known-leaks.xml"
+
+      - name: Upload the test reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: junit-sanitize
+          path: junit-sanitize*.xml
