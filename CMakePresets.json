@@ -94,7 +94,7 @@
       "configurePreset": "sanitize",
       "filter": {
         "include": { "label": "^contract$" },
-        "exclude": { "name": "Death|CurrentlyCorrupts|ViaUnsafeCast|DataEntryModes.(OpenPulseFailsWhenAbsent/(HDF5|Memory|ASCII)|CreatePulseFailsWhenAlreadyExists/(HDF5|Memory)|OpenPulseSucceedsOncePresent/Memory)|MemoryEraseCurrentlyLeavesPulseOpenable|Hdf5VersionDrift.(HigherStoredMajor|NewerStoredMinor)RefusesOpen|CapabilityMatrix.SliceReadPositiveOrRefused/(Memory|ASCII|Flexbuffers)|CapabilityMatrix.SliceWriteBeginPositiveOrRefused/(ASCII|Flexbuffers)|DeleteMatrix.RootDeleteRemovesWholeOccurrence/HDF5|Hdf5LeafDeleteCurrentlyWipesWholeOccurrence|ReadEqualsWrite/.?HDF5(_|, )CHAR(_r|, )[3-7]|WritePluginsMetadataStoresBoundPluginProvenance|BindReadbackPluginsAutoRegistersAndBindsFromStoredMetadata" }
+        "exclude": { "name": "Death|CurrentlyCorrupts|ViaUnsafeCast|DataEntryModes.(OpenPulseFailsWhenAbsent/(HDF5|Memory|ASCII)|CreatePulseFailsWhenAlreadyExists/(HDF5|Memory)|OpenPulseSucceedsOncePresent/Memory)|MemoryEraseCurrentlyLeavesPulseOpenable|Hdf5VersionDrift.(HigherStoredMajor|NewerStoredMinor)RefusesOpen|CapabilityMatrix.SliceReadPositiveOrRefused/(ASCII|Flexbuffers)|CapabilityMatrix.SliceWriteBeginPositiveOrRefused/(ASCII|Flexbuffers)|DeleteMatrix.RootDeleteRemovesWholeOccurrence/HDF5|Hdf5LeafDeleteCurrentlyWipesWholeOccurrence|ReadEqualsWrite/.?HDF5(_|, )CHAR(_r|, )[3-7]|WritePluginsMetadataStoresBoundPluginProvenance|BindReadbackPluginsAutoRegistersAndBindsFromStoredMetadata" }
       },
       "environment": {
         "ASAN_OPTIONS": "detect_leaks=1",
@@ -110,7 +110,7 @@
       "description": "Runs only the cells the sanitize preset leaves out for a libal leak, with ASan and UBSan still on. Keep the cell list in sync with sanitize; exclude.name is repeated because preset inheritance would carry the cell list over.",
       "inherits": "sanitize",
       "filter": {
-        "include": { "name": "DataEntryModes.(OpenPulseFailsWhenAbsent/(HDF5|Memory|ASCII)|CreatePulseFailsWhenAlreadyExists/(HDF5|Memory)|OpenPulseSucceedsOncePresent/Memory)|MemoryEraseCurrentlyLeavesPulseOpenable|Hdf5VersionDrift.(HigherStoredMajor|NewerStoredMinor)RefusesOpen|CapabilityMatrix.SliceReadPositiveOrRefused/(Memory|ASCII|Flexbuffers)|CapabilityMatrix.SliceWriteBeginPositiveOrRefused/(ASCII|Flexbuffers)|DeleteMatrix.RootDeleteRemovesWholeOccurrence/HDF5|Hdf5LeafDeleteCurrentlyWipesWholeOccurrence|ReadEqualsWrite/.?HDF5(_|, )CHAR(_r|, )[3-7]|WritePluginsMetadataStoresBoundPluginProvenance|BindReadbackPluginsAutoRegistersAndBindsFromStoredMetadata" },
+        "include": { "name": "DataEntryModes.(OpenPulseFailsWhenAbsent/(HDF5|Memory|ASCII)|CreatePulseFailsWhenAlreadyExists/(HDF5|Memory)|OpenPulseSucceedsOncePresent/Memory)|MemoryEraseCurrentlyLeavesPulseOpenable|Hdf5VersionDrift.(HigherStoredMajor|NewerStoredMinor)RefusesOpen|CapabilityMatrix.SliceReadPositiveOrRefused/(ASCII|Flexbuffers)|CapabilityMatrix.SliceWriteBeginPositiveOrRefused/(ASCII|Flexbuffers)|DeleteMatrix.RootDeleteRemovesWholeOccurrence/HDF5|Hdf5LeafDeleteCurrentlyWipesWholeOccurrence|ReadEqualsWrite/.?HDF5(_|, )CHAR(_r|, )[3-7]|WritePluginsMetadataStoresBoundPluginProvenance|BindReadbackPluginsAutoRegistersAndBindsFromStoredMetadata" },
         "exclude": { "name": "Death|CurrentlyCorrupts|ViaUnsafeCast" }
       },
       "environment": { "ASAN_OPTIONS": "detect_leaks=0" }
