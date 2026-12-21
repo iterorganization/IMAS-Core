@@ -12,16 +12,26 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 # --- MDSplus apt repo -------------------------------------------------------
 # The repo key is an ASCII-armored PGP block; apt's signed-by wants a binary
-# keyring, hence the dearmor step. Plain http (not https): www.mdsplus.org's
-# TLS chain is missing the InCommon intermediate cert, so a fresh container's
-# default trust store cannot verify it (characterization-discovered; a
-# browser/host with a cached intermediate does not hit this). The repo
-# content is still authenticated via the dearmored signed-by key below.
+# keyring, hence the dearmor step. Plain http (not https): www.mdsplus.org does
+# not send its intermediate certificate, so a fresh container's default trust
+# store cannot verify the chain (characterization-discovered; a browser/host
+# with a cached intermediate does not hit this). Since the key itself comes
+# over http, the build refuses the file unless the pinned key is the only key
+# in it, with no subkey; signed-by then checks the repo indexes against that
+# key (their origin, not their freshness: plain http can still serve an older
+# signed index). Pinned on 2026-12-21: the key mdsplus.org serves,
+# "MDSplus <mdsplus_dev@lists.mdsplus.org>", same fingerprint on
+# keyserver.ubuntu.com.
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates gnupg wget \
     && mkdir -p /etc/apt/keyrings \
-    && wget -qO- http://www.mdsplus.org/dist/mdsplus.gpg.key \
-       | gpg --dearmor -o /etc/apt/keyrings/mdsplus.gpg \
+    && wget -qO /tmp/mdsplus.gpg.key http://www.mdsplus.org/dist/mdsplus.gpg.key \
+    && fpr=$(gpg --show-keys --with-colons /tmp/mdsplus.gpg.key | awk -F: '$1 == "fpr" { print $10 }') \
+    && if [ "$fpr" != ECDAC5040EDE5A500C36D9325009E3F8CED51C1B ]; then \
+         echo "MDSplus apt key is not the pinned one (fingerprints: $fpr)" >&2; exit 1; \
+       fi \
+    && gpg --dearmor -o /etc/apt/keyrings/mdsplus.gpg /tmp/mdsplus.gpg.key \
+    && rm /tmp/mdsplus.gpg.key \
     && echo "deb [signed-by=/etc/apt/keyrings/mdsplus.gpg] http://www.mdsplus.org/dist/Ubuntu24/repo MDSplus stable" \
        > /etc/apt/sources.list.d/mdsplus.list \
     && apt-get update
