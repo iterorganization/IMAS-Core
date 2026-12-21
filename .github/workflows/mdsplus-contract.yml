@@ -47,7 +47,7 @@ jobs:
 
       - name: Cache toolchain image (layer 1 — keyed on Dockerfile)
         id: cache-image
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: /tmp/mdsplus-image.tar
           key: mdsplus-image-${{ hashFiles('docker/mdsplus/Dockerfile') }}
@@ -64,7 +64,7 @@ jobs:
 
       - name: Cache baked DD model tree (layer 2 — keyed on DD version + model-build inputs)
         id: cache-model
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: build-mdsplus
           key: mdsplus-model-${{ env.DD_VERSION }}-${{ hashFiles('common/cmake/ALBuildDataDictionary.cmake', 'models/mdsplus/CMakeLists.txt') }}

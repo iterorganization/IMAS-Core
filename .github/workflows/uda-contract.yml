@@ -48,7 +48,7 @@ jobs:
 
       - name: Cache reference-stack image (keyed on Dockerfile + run.sh)
         id: cache-image
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: /tmp/uda-image.tar
           key: uda-image-${{ hashFiles('docker/uda/Dockerfile', 'docker/uda/run.sh') }}
