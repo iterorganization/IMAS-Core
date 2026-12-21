@@ -69,6 +69,11 @@ struct DataTypeCase {
     DType       dt;
     const char* name;
 };
+
+// GoogleTest prints this wherever a DataTypeCase is shown (failure diagnostics
+// and the ctest name); without it, a byte dump that includes a pointer.
+inline void PrintTo(const DataTypeCase& t, std::ostream* os) { *os << t.name; }
+
 const DataTypeCase kDataTypes[] = {
     {DType::Char, "CHAR"},
     {DType::Int, "INTEGER"},
