@@ -506,6 +506,7 @@ TEST_F(PluginReentry, WriteDataReentersTheBackendDirectly) {
     al_end_action(op2);
 
     al_close_pulse(pctx, CLOSE_PULSE);
+    al_end_action(pctx);
 }
 
 TEST_F(PluginReentry, ReadDataAlsoReentersTheBackendDirectly) {
@@ -530,6 +531,7 @@ TEST_F(PluginReentry, ReadDataAlsoReentersTheBackendDirectly) {
     AL_ASSERT_OK(al_plugin_end_action(opctx));
 
     al_close_pulse(pctx, CLOSE_PULSE);
+    al_end_action(pctx);
 }
 
 // ===========================================================================
@@ -592,6 +594,7 @@ TEST_F(PluginTest, BoundPluginInterceptsWriteInsteadOfBackend) {
            "read back directly (unbound) afterward";
     al_end_action(op2);
     al_close_pulse(pctx, CLOSE_PULSE);
+    al_end_action(pctx);
 }
 
 TEST_F(PluginTest, BoundPluginInterceptsReadInsteadOfBackend) {
@@ -619,6 +622,7 @@ TEST_F(PluginTest, BoundPluginInterceptsReadInsteadOfBackend) {
            "answer instead of the backend, even though 42 really is stored";
     al_end_action(op2);
     al_close_pulse(pctx, CLOSE_PULSE);
+    al_end_action(pctx);
 }
 
 // ===========================================================================
@@ -687,6 +691,7 @@ TEST_F(PluginTest, WritePluginsMetadataStoresBoundPluginProvenance) {
     if (naos != 0) al_end_action(naos);
     al_end_action(op2);
     al_close_pulse(pctx, CLOSE_PULSE);
+    al_end_action(pctx);
 }
 
 // ===========================================================================
@@ -759,6 +764,7 @@ TEST_F(ReadbackPlugins, BindReadbackPluginsAutoRegistersAndBindsFromStoredMetada
 
     al_end_action(op2);
     al_close_pulse(pctx, CLOSE_PULSE);
+    al_end_action(pctx);
 }
 
 }  // namespace

@@ -47,6 +47,7 @@ protected:
                 .code,
             0);
         EXPECT_EQ(al_close_pulse(ctx, CLOSE_PULSE).code, 0);
+        al_end_action(ctx);
         return dir;
     }
 
@@ -79,6 +80,7 @@ TEST_F(Hdf5VersionDrift, MatchingStoredVersionOpensCleanly) {
     EXPECT_EQ(s.code, 0) << "message: " << s.message;
     if (s.code == 0) {
         EXPECT_EQ(al_close_pulse(ctx, CLOSE_PULSE).code, 0);
+        al_end_action(ctx);
     }
 }
 

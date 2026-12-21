@@ -1,21 +1,42 @@
 # LeakSanitizer suppressions — IMAS-Core contract suite
 # ======================================================
-# The contract suite is also built with
-# ASan/UBSan + LeakSanitizer in a dedicated, NON-BLOCKING CI leg
-# (.github/workflows/sanitizers.yml). This file catalogues known/triaged leaks
-# so the leg stays green on already-understood issues and only *new* leaks stand
-# out. The leg is promoted to a hard gate only after the baseline is triaged.
-#
-# Referenced at run time via:
+# Read by the `sanitize` test preset (CMakePresets.json) through
 #   LSAN_OPTIONS=suppressions=<this file>:print_suppressions=1
+# The sanitizer leg (.github/workflows/sanitizers.yml) fails on any leak not
+# covered here, so an entry may only name a known libal defect, reported
+# upstream with its call stack, and never a leak the suite itself introduces.
 #
-# Format (one per line):
-#   leak:<substring of a function name, source file, or shared object>
-# A frame matching any substring suppresses the whole leak report it appears in.
-# Examples (commented — enable only with a written justification + a tracking
-# issue, never to silence a leak the suite itself introduced):
-#   leak:H5FL_*                 # HDF5 free-list pools not reclaimed at exit
-#   leak:libhdf5
+# Format: one `leak:<pattern>` per line, <pattern> being a substring of a
+# function name, source file or shared object in the allocation stack. Keep
+# comments on their own lines: anything after the pattern becomes part of it.
 #
-# Intentionally empty of active entries: no baseline leak has been triaged yet.
-# Add an entry ONLY with a comment naming the tracking issue and why it's safe.
+# Two limits to keep in mind. LSan treats a suppressed block as reachable, so
+# whatever that block points to is hidden too. And LSan never reports an entry
+# that stopped matching: re-check each one whenever libal changes.
+#
+# A libal leak that no narrow entry can isolate (one that would also hide the
+# test's own allocations) does not belong here: its cells run without leak
+# detection in the `sanitize-known-leaks` preset instead.
+
+# HDF5 write buffering: HDF5DataSetHandler::appendToBuffer hands each buffered
+# int/double value to the four functions below, which store a malloc'd copy
+# that only fillFullBuffers() frees, and it runs only when a global write
+# action ends. After a slice write or a delete, releaseBuffers() clears the
+# lists without freeing the copies. The copies hold plain numbers, not
+# pointers, so these entries hide nothing else. They name the allocating
+# functions rather than appendToBuffer, whose frame disappears when the
+# compiler turns its last call into a tail call (seen with GCC 15).
+leak:HDF5DataSetHandler::appendInt0DToBuffer
+leak:HDF5DataSetHandler::appendDouble0DToBuffer
+leak:HDF5DataSetHandler::appendIntNDToBuffer
+leak:HDF5DataSetHandler::appendDoubleNDToBuffer
+
+# Memory slice reads: MemoryBackend::getIds records an IdsInfo per operation
+# context, which endAction deletes. The slice read paths (readData for a slice,
+# getAlSlice) and flush() call it with a temporary OperationContext that never
+# reaches endAction, and ~MemoryBackend deletes its InternalCtx without the
+# IdsInfo entries left in it. getIds also allocates the ALStruct of an IDS read
+# for the first time, which the pulse owns and frees with its last backend. A
+# pulse context a test leaves open is still reported, through the backend that
+# Backend::initBackend allocates.
+leak:MemoryBackend::getIds

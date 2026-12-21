@@ -38,13 +38,13 @@ include(GoogleTest)
 ########################################################################################################################
 # Optional sanitizer build: compile the same functional suite with
 # AddressSanitizer + UndefinedBehaviorSanitizer so it self-checks for UB / UAF /
-# overruns with no per-test code. Non-blocking / informational — a dedicated CI
-# leg, not a hard gate, until the baseline is triaged. Enable with
+# overruns with no per-test code. Its dedicated CI leg (sanitizers.yml) fails on
+# any finding the suppression files do not cover. Enable with
 # -DAL_CONTRACT_SANITIZE=ON. LeakSanitizer's leak detection is Linux-only; macOS
 # gives crash/overrun detection but not reliable leak detection.
 
 option(AL_CONTRACT_SANITIZE
-  "Build the contract test suite with ASan/UBSan (non-blocking)" OFF)
+  "Build the contract test suite with ASan/UBSan" OFF)
 
 ########################################################################################################################
 # The contract test executable.

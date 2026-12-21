@@ -89,19 +89,31 @@
     },
     {
       "name": "sanitize",
-      "displayName": "Contract suite under ASan/UBSan (informational CI leg)",
+      "displayName": "Contract suite under ASan/UBSan/LSan (sanitizers.yml)",
+      "description": "Fails on any leak, memory error or undefined behaviour. Excludes Death tests, CurrentlyCorrupts and ViaUnsafeCast tripwires, and the cells that hit a libal leak, which sanitize-known-leaks runs: keep that list in sync between the two presets.",
       "configurePreset": "sanitize",
       "filter": {
         "include": { "label": "^contract$" },
-        "exclude": { "name": "Death|CurrentlyCorrupts" }
+        "exclude": { "name": "Death|CurrentlyCorrupts|ViaUnsafeCast|DataEntryModes.(OpenPulseFailsWhenAbsent/(HDF5|Memory|ASCII)|CreatePulseFailsWhenAlreadyExists/(HDF5|Memory)|OpenPulseSucceedsOncePresent/Memory)|MemoryEraseCurrentlyLeavesPulseOpenable|Hdf5VersionDrift.(HigherStoredMajor|NewerStoredMinor)RefusesOpen|CapabilityMatrix.SliceReadPositiveOrRefused/(ASCII|Flexbuffers)|CapabilityMatrix.SliceWriteBeginPositiveOrRefused/(ASCII|Flexbuffers)|DeleteMatrix.RootDeleteRemovesWholeOccurrence/HDF5|Hdf5LeafDeleteCurrentlyWipesWholeOccurrence|ReadEqualsWrite/.?HDF5(_|, )CHAR(_r|, )[3-7]|WritePluginsMetadataStoresBoundPluginProvenance|BindReadbackPluginsAutoRegistersAndBindsFromStoredMetadata" }
       },
       "environment": {
-        "ASAN_OPTIONS": "detect_leaks=1:halt_on_error=0:abort_on_error=0",
+        "ASAN_OPTIONS": "detect_leaks=1",
         "LSAN_OPTIONS": "suppressions=${sourceDir}/tests/contract/sanitizer_suppressions.txt:print_suppressions=1",
-        "UBSAN_OPTIONS": "print_stacktrace=1:halt_on_error=0"
+        "UBSAN_OPTIONS": "print_stacktrace=1:halt_on_error=1:suppressions=${sourceDir}/tests/contract/ubsan_suppressions.txt"
       },
       "output": { "outputOnFailure": true },
       "execution": { "noTestsAction": "error" }
+    },
+    {
+      "name": "sanitize-known-leaks",
+      "displayName": "Cells that hit a libal leak, under ASan/UBSan without leak detection",
+      "description": "Runs only the cells the sanitize preset leaves out for a libal leak, with ASan and UBSan still on. Keep the cell list in sync with sanitize; exclude.name is repeated because preset inheritance would carry the cell list over.",
+      "inherits": "sanitize",
+      "filter": {
+        "include": { "name": "DataEntryModes.(OpenPulseFailsWhenAbsent/(HDF5|Memory|ASCII)|CreatePulseFailsWhenAlreadyExists/(HDF5|Memory)|OpenPulseSucceedsOncePresent/Memory)|MemoryEraseCurrentlyLeavesPulseOpenable|Hdf5VersionDrift.(HigherStoredMajor|NewerStoredMinor)RefusesOpen|CapabilityMatrix.SliceReadPositiveOrRefused/(ASCII|Flexbuffers)|CapabilityMatrix.SliceWriteBeginPositiveOrRefused/(ASCII|Flexbuffers)|DeleteMatrix.RootDeleteRemovesWholeOccurrence/HDF5|Hdf5LeafDeleteCurrentlyWipesWholeOccurrence|ReadEqualsWrite/.?HDF5(_|, )CHAR(_r|, )[3-7]|WritePluginsMetadataStoresBoundPluginProvenance|BindReadbackPluginsAutoRegistersAndBindsFromStoredMetadata" },
+        "exclude": { "name": "Death|CurrentlyCorrupts|ViaUnsafeCast" }
+      },
+      "environment": { "ASAN_OPTIONS": "detect_leaks=0" }
     },
     {
       "name": "mdsplus",

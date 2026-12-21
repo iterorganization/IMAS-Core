@@ -3,15 +3,18 @@ name: Contract suite — functional (blocking)
 # The whole suite runs in CI on every PR so a
 # change breaking any pinned capability fails fast. This is the BLOCKING
 # functional leg — a plain (non-sanitized) build that runs everything ctest
-# knows about, including the Death tests and the CurrentlyCorrupts tripwires
-# that the informational sanitizer leg (sanitizers.yml) excludes. An xfail
-# flipping to pass (a DISABLED_ test's tripwire going red) or a green test
-# going red both fail this check.
+# knows about, including the Death tests and the CurrentlyCorrupts and
+# ViaUnsafeCast tripwires that the sanitizer leg (sanitizers.yml) excludes. An
+# xfail flipping to pass (a DISABLED_ test's tripwire going red) or a green
+# test going red both fail this check.
 
 on:
   push:
     branches: [develop]
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   contract-functional:
@@ -55,4 +58,18 @@ jobs:
         run: bash tests/contract/check_label_partition.sh ${{ matrix.builddir }}/tests/contract
 
       - name: Run the whole test suite
-        run: ctest --preset ${{ matrix.preset }}
+        run: ctest --preset ${{ matrix.preset }} --output-junit "$GITHUB_WORKSPACE/junit-${{ matrix.preset }}.xml"
+
+      # The JUnit report and its summary (counts, then each failed test with
+      # its output, and an annotation per failure) come out even when tests
+      # fail; tests/contract/junit_summary.py writes the summary.
+      - name: Summarise the test report
+        if: ${{ !cancelled() }}
+        run: python3 tests/contract/junit_summary.py "$GITHUB_WORKSPACE/junit-${{ matrix.preset }}.xml"
+
+      - name: Upload the test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: junit-${{ matrix.preset }}
+          path: junit-${{ matrix.preset }}.xml

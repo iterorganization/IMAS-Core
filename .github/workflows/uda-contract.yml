@@ -31,6 +31,9 @@ on:
 env:
   IMAGE_TAG: imas-core-uda:ci
 
+permissions:
+  contents: read
+
 jobs:
   uda-contract:
     name: UDA contract suite (aarch64, non-blocking)
@@ -45,7 +48,7 @@ jobs:
 
       - name: Cache reference-stack image (keyed on Dockerfile + run.sh)
         id: cache-image
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: /tmp/uda-image.tar
           key: uda-image-${{ hashFiles('docker/uda/Dockerfile', 'docker/uda/run.sh') }}
@@ -94,3 +97,16 @@ jobs:
         # an unterminated string.
         run: |
           echo "UDA leg is informational. Red-by-design only for un-pinned defects; TRACEABILITY.md Part 5 records the pinned baseline this leg should stay green against."
+
+      # docker/uda/run.sh writes the JUnit report; build-uda/ is not cached,
+      # so a report there always comes from this run.
+      - name: Summarise the test report
+        if: ${{ !cancelled() }}
+        run: python3 tests/contract/junit_summary.py build-uda/uda-ctest-results.xml
+
+      - name: Upload the test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: junit-uda
+          path: build-uda/uda-ctest-results.xml

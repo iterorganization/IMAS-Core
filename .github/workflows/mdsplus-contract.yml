@@ -1,10 +1,10 @@
 name: MDSplus contract suite (non-blocking)
 
 # A dedicated, informational CI leg for the
-# MDSplus tier (tests/contract/test_mdsplus*.cpp, TRACEABILITY.md Part 4),
-# mirroring the sanitizer leg (sanitizers.yml). continue-on-error: true —
-# informational, not a merge gate, until the characterization baseline
-# is triaged. Promotion to a blocking gate comes later.
+# MDSplus tier (tests/contract/test_mdsplus*.cpp, TRACEABILITY.md Part 4).
+# continue-on-error: true — informational, not a merge gate, until the
+# characterization baseline is triaged. Promotion to a blocking gate comes
+# later.
 #
 # Runs on a GitHub-hosted arm64 runner: MDSplus publishes no arm64 packages
 # for Ubuntu 22, only 24.04+ (docker/mdsplus/README.md's deviation note), and
@@ -30,6 +30,9 @@ env:
   DD_VERSION: "4.1.1"
   IMAGE_TAG: imas-core-mdsplus:ci
 
+permissions:
+  contents: read
+
 jobs:
   mdsplus-contract:
     name: MDSplus contract suite (aarch64, non-blocking)
@@ -44,7 +47,7 @@ jobs:
 
       - name: Cache toolchain image (layer 1 — keyed on Dockerfile)
         id: cache-image
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: /tmp/mdsplus-image.tar
           key: mdsplus-image-${{ hashFiles('docker/mdsplus/Dockerfile') }}
@@ -61,7 +64,7 @@ jobs:
 
       - name: Cache baked DD model tree (layer 2 — keyed on DD version + model-build inputs)
         id: cache-model
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: build-mdsplus
           key: mdsplus-model-${{ env.DD_VERSION }}-${{ hashFiles('common/cmake/ALBuildDataDictionary.cmake', 'models/mdsplus/CMakeLists.txt') }}
@@ -111,7 +114,7 @@ jobs:
           docker run --rm --platform linux/arm64
           -v "$PWD":/workspace -w /workspace
           "${IMAGE_TAG}" bash -c "
-          ctest --preset mdsplus
+          ctest --preset mdsplus --output-junit /workspace/junit-mdsplus.xml
           "
 
       - name: Note
@@ -121,3 +124,17 @@ jobs:
         # an unterminated string.
         run: |
           echo "MDSplus leg is informational. Red-by-design until the characterization baseline is triaged; promotion to a blocking gate comes later."
+
+      # The JUnit report sits at the workspace root, not under build-mdsplus/:
+      # the model cache restores that directory, so a run that fails before
+      # ctest would otherwise publish a stale report.
+      - name: Summarise the test report
+        if: ${{ !cancelled() }}
+        run: python3 tests/contract/junit_summary.py junit-mdsplus.xml
+
+      - name: Upload the test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: junit-mdsplus
+          path: junit-mdsplus.xml
