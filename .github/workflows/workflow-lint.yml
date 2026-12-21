@@ -30,9 +30,18 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
+      # A pinned release checked against its SHA-256, instead of piping the
+      # download script from actionlint's main branch into bash. To upgrade,
+      # take both values from the release's actionlint_<version>_checksums.txt.
       - name: Run actionlint
+        env:
+          ACTIONLINT_VERSION: "1.7.12"
+          ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
         run: |
-          bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)
+          tarball="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -sSfL -o "${tarball}" "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${tarball}"
+          echo "${ACTIONLINT_SHA256}  ${tarball}" | sha256sum -c -
+          tar -xzf "${tarball}" actionlint
           ./actionlint -color
 
       - name: Test the JUnit summary script
