@@ -31,6 +31,9 @@ on:
 env:
   IMAGE_TAG: imas-core-uda:ci
 
+permissions:
+  contents: read
+
 jobs:
   uda-contract:
     name: UDA contract suite (aarch64, non-blocking)

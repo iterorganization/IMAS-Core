@@ -19,6 +19,9 @@ on:
       - "tests/contract/junit_summary.py"
       - "tests/contract/test_junit_summary.py"
 
+permissions:
+  contents: read
+
 jobs:
   actionlint:
     name: actionlint

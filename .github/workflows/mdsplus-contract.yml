@@ -30,6 +30,9 @@ env:
   DD_VERSION: "4.1.1"
   IMAGE_TAG: imas-core-mdsplus:ci
 
+permissions:
+  contents: read
+
 jobs:
   mdsplus-contract:
     name: MDSplus contract suite (aarch64, non-blocking)
